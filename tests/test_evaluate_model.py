@@ -53,9 +53,22 @@ class EvaluateModelTests(unittest.TestCase):
             1.0,
         )
         self.assertEqual(
+            first["random_forest"]["configuration"]["n_estimators"],
+            200,
+        )
+        self.assertEqual(
+            first["random_forest"]["metrics"]["accuracy"],
+            1.0,
+        )
+        self.assertEqual(
             first["model_minus_elo_baseline"]["accuracy"],
             first["metrics"]["accuracy"]
             - first["elo_baseline"]["metrics"]["accuracy"],
+        )
+        self.assertEqual(
+            first["random_forest_minus_logistic_regression"]["accuracy"],
+            first["random_forest"]["metrics"]["accuracy"]
+            - first["metrics"]["accuracy"],
         )
 
     def test_evaluation_rejects_invalid_test_size(self) -> None:

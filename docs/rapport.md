@@ -35,13 +35,14 @@ processus client qui génère la charge, et non le serveur API.
 
 ## 3. Résultats
 
-Évaluer d'abord le modèle avec
+Évaluer d'abord les variantes avec
 `python -m scripts.evaluate_model --test-size 0.2 --random-state 42`. Reporter
-les métriques de classification du modèle et de la baseline Elo du JSON, ainsi
-que leurs écarts, en précisant le fichier de données et les paramètres de
-séparation. Les deux sont évalués sur le même jeu de test. Ne pas interpréter
-les métriques du petit échantillon pédagogique comme une estimation de qualité
-réelle.
+les métriques de classification de la régression logistique, de la forêt
+aléatoire et de la baseline Elo du JSON, ainsi que leurs écarts, en précisant
+le fichier de données et les paramètres de séparation. Toutes les variantes
+sont évaluées sur le même jeu de test. Compléter la comparaison par les mesures
+de latence du benchmark API ; ne pas interpréter les métriques du petit
+échantillon pédagogique comme une estimation de qualité réelle.
 
 Copier ici le tableau produit par `python -m scripts.benchmark` (latences
 p50/p95/p99, throughput, taux d'erreur et ressources du client) et ajouter un
@@ -53,7 +54,11 @@ Calculer `latence API - latence modèle` et commenter la part relative du servic
 
 ## 5. Goulot d'étranglement et optimisation
 
-Identifier le goulot mesuré. Comparer au moins une variante avec le même protocole.
+Identifier le goulot mesuré. La comparaison qualité régression logistique /
+forêt aléatoire est produite sur le même split par le script d'évaluation. Pour
+la latence et le throughput, comparer les résultats API selon la taille de
+batch et la concurrence avec le même protocole, sans extrapoler depuis
+l'échantillon pédagogique.
 
 ## 6. Déploiement et supervision
 

@@ -62,12 +62,12 @@ séparation stratifiée entraînement/test :
 python -m scripts.evaluate_model --test-size 0.2 --random-state 42 --output results/evaluation.json
 ```
 
-Le rapport JSON comprend ces métriques pour le modèle et une baseline Elo
-(l'équipe ayant l'Elo moyen supérieur gagne ; en cas d'égalité, l'équipe 2
-gagne), ainsi que l'écart modèle-baseline sur les scores comparables. Les deux
-méthodes sont évaluées sur le même jeu de test. Le jeu de démarrage versionné
-est uniquement pédagogique ; ses métriques ne représentent pas la qualité du
-modèle sur des matchs réels.
+Le rapport JSON comprend ces métriques pour le modèle actuel (régression
+logistique), une forêt aléatoire et une baseline Elo (l'équipe ayant l'Elo
+moyen supérieur gagne ; en cas d'égalité, l'équipe 2 gagne). Il expose aussi
+les écarts entre les méthodes sur les mêmes exemples de test stratifiés. Le jeu
+de démarrage versionné est uniquement pédagogique ; ses métriques ne
+représentent pas la qualité du modèle sur des matchs réels.
 
 ## Exemple de requête
 

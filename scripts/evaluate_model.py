@@ -17,7 +17,12 @@ from sklearn.metrics import (
 )
 from sklearn.model_selection import train_test_split
 
-from app.brawl_model import DATA_PATH, build_pipeline, read_training_data
+from app.brawl_model import (
+    DATA_PATH,
+    build_pipeline,
+    build_random_forest_pipeline,
+    read_training_data,
+)
 
 
 def parse_args() -> argparse.Namespace:
@@ -85,6 +90,13 @@ def evaluate_model(
     predicted_labels = model.predict(test_rows)
     positive_class_index = list(model.classes_).index(1)
     positive_probabilities = model.predict_proba(test_rows)[:, positive_class_index]
+    random_forest = build_random_forest_pipeline()
+    random_forest.fit(train_rows, train_labels)
+    forest_labels = random_forest.predict(test_rows)
+    forest_positive_class_index = list(random_forest.classes_).index(1)
+    forest_positive_probabilities = random_forest.predict_proba(test_rows)[
+        :, forest_positive_class_index
+    ]
     elo_differences = [float(row[2]) - float(row[3]) for row in test_rows]
     elo_predictions = [int(difference > 0) for difference in elo_differences]
     model_metrics = classification_metrics(
@@ -93,6 +105,11 @@ def evaluate_model(
         [float(score) for score in positive_probabilities],
     )
     elo_metrics = classification_metrics(test_labels, elo_predictions, elo_differences)
+    forest_metrics = classification_metrics(
+        test_labels,
+        [int(label) for label in forest_labels],
+        [float(score) for score in forest_positive_probabilities],
+    )
     comparable_metrics = (
         "accuracy",
         "balanced_accuracy",
@@ -109,6 +126,18 @@ def evaluate_model(
         "test_samples": len(test_rows),
         "class_counts": {str(label): count for label, count in class_counts.items()},
         "metrics": model_metrics,
+        "random_forest": {
+            "configuration": {
+                "n_estimators": 200,
+                "class_weight": "balanced_subsample",
+                "random_state": 42,
+            },
+            "metrics": forest_metrics,
+        },
+        "random_forest_minus_logistic_regression": {
+            metric: forest_metrics[metric] - model_metrics[metric]
+            for metric in comparable_metrics
+        },
         "elo_baseline": {
             "rule": (
                 "Predict team 1 when its average Elo is strictly higher; "

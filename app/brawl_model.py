@@ -10,6 +10,7 @@ from time import perf_counter
 
 import numpy as np
 from sklearn.compose import ColumnTransformer
+from sklearn.ensemble import RandomForestClassifier
 from sklearn.linear_model import LogisticRegression
 from sklearn.pipeline import Pipeline
 from sklearn.preprocessing import OneHotEncoder, StandardScaler
@@ -115,35 +116,53 @@ def read_training_data(path: Path) -> tuple[list[list[object]], list[int]]:
     return rows, labels
 
 
+def _build_preprocessor() -> ColumnTransformer:
+    return ColumnTransformer(
+        [
+            (
+                "numeric",
+                StandardScaler(),
+                NUMERIC_FEATURES,
+            ),
+            (
+                "categorical",
+                OneHotEncoder(
+                    handle_unknown="ignore",
+                    sparse_output=False,
+                ),
+                CATEGORICAL_FEATURES,
+            ),
+        ]
+    )
+
+
 def build_pipeline() -> Pipeline:
     return Pipeline(
         [
-            (
-                "preprocessor",
-                ColumnTransformer(
-                    [
-                        (
-                            "numeric",
-                            StandardScaler(),
-                            NUMERIC_FEATURES,
-                        ),
-                        (
-                            "categorical",
-                            OneHotEncoder(
-                                handle_unknown="ignore",
-                                sparse_output=False,
-                            ),
-                            CATEGORICAL_FEATURES,
-                        ),
-                    ]
-                ),
-            ),
+            ("preprocessor", _build_preprocessor()),
             (
                 "classifier",
                 LogisticRegression(
                     max_iter=500,
                     class_weight="balanced",
                     random_state=42,
+                ),
+            ),
+        ]
+    )
+
+
+def build_random_forest_pipeline() -> Pipeline:
+    return Pipeline(
+        [
+            ("preprocessor", _build_preprocessor()),
+            (
+                "classifier",
+                RandomForestClassifier(
+                    n_estimators=200,
+                    class_weight="balanced_subsample",
+                    random_state=42,
+                    n_jobs=1,
                 ),
             ),
         ]

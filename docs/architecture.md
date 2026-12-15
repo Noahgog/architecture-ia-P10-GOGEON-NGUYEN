@@ -27,8 +27,8 @@ flowchart LR
   readiness, avec verrou pour éviter plusieurs initialisations concurrentes.
 - qualité : `scripts/evaluate_model.py` partage le pipeline d'inférence et
   produit des métriques sur un jeu de test stratifié, sans entraîner sur les
-  exemples évalués ; il compare aussi le modèle à une baseline Elo simple sur
-  les mêmes exemples réservés au test ;
+  exemples évalués ; il compare aussi une forêt aléatoire et une baseline Elo
+  simple sur les mêmes exemples réservés au test ;
 - validation des données : colonnes requises, catégories non vides, valeurs
   numériques finies et labels binaires sont vérifiés avant l'entraînement.
 - supervision : `/metrics` expose les latences p50/p95/p99 des 1 000 dernières
@@ -56,7 +56,8 @@ pédagogique ne sont pas représentatifs.
 
 Comparer la requête unitaire avec des batchs de 4 et 16, puis répéter la mesure
 avec `--concurrency 4`. Le throughput est calculé sur le temps réel écoulé du
-benchmark, et non sur la somme des latences individuelles. Les extensions
-prioritaires sont l'ajout des six brawlers comme variables catégorielles, puis
-la comparaison avec un modèle d'arbres, en gardant la machine et le protocole
-constants.
+benchmark, et non sur la somme des latences individuelles. L'évaluation
+compare déjà la régression logistique à une forêt aléatoire sur le même split ;
+la comparaison des latences de service et la mesure d'impact des six brawlers
+comme variables catégorielles restent des expériences à mener avec un
+échantillon réel, sur la même machine et le même protocole.
