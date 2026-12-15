@@ -63,8 +63,8 @@ _HOME_PAGE = """<!doctype html>
     p { color: #b7bfd3; line-height: 1.55; }
     form { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; margin-top: 24px; }
     label { display: grid; gap: 7px; color: #d7dced; font-size: .92rem; }
-    input { min-width: 0; border: 1px solid #454e68; border-radius: 10px; padding: 12px; color: #fff; background: #111522; font: inherit; }
-    input:focus { outline: 2px solid #8a7dff; border-color: transparent; }
+    input, select { min-width: 0; border: 1px solid #454e68; border-radius: 10px; padding: 12px; color: #fff; background: #111522; font: inherit; }
+    input:focus, select:focus { outline: 2px solid #8a7dff; border-color: transparent; }
     button { grid-column: 1 / -1; border: 0; border-radius: 10px; padding: 14px; color: #10131d; background: #a99dff; font: inherit; font-weight: 750; cursor: pointer; }
     button:disabled { opacity: .65; cursor: wait; }
     #result { margin-top: 22px; padding: 16px; border-radius: 12px; background: #111522; }
@@ -81,8 +81,19 @@ _HOME_PAGE = """<!doctype html>
     <h1>Prédicteur Brawl Stars</h1>
     <p>Renseigne les moyennes des deux équipes pour obtenir une prédiction issue du modèle.</p>
     <form id="prediction-form">
-      <label>Mode<input name="mode" value="brawlBall" required></label>
-      <label>Carte<input name="map" value="Sneaky Fields" required></label>
+      <label>Mode
+        <select id="mode-select" name="mode" required>
+          <option value="brawlBall">Brawl Ball</option>
+          <option value="gemGrab">Gem Grab</option>
+          <option value="heist">Braquage</option>
+          <option value="hotZone">Zone réservée</option>
+          <option value="knockout">K.-O.</option>
+          <option value="bounty">Prime</option>
+        </select>
+      </label>
+      <label>Carte
+        <select id="map-select" name="map" required></select>
+      </label>
       <label>Elo moyen — équipe 1<input name="team_1_avg_elo" type="number" step="any" value="12.5" required></label>
       <label>Elo moyen — équipe 2<input name="team_2_avg_elo" type="number" step="any" value="11" required></label>
       <label>Pouvoir moyen — équipe 1<input name="team_1_avg_power" type="number" step="any" value="11" required></label>
@@ -101,6 +112,28 @@ _HOME_PAGE = """<!doctype html>
     const result = document.querySelector("#result");
     const prediction = document.querySelector("#prediction");
     const details = document.querySelector("#details");
+    const modeSelect = document.querySelector("#mode-select");
+    const mapSelect = document.querySelector("#map-select");
+    const mapsByMode = {
+      brawlBall: ["Sneaky Fields"],
+      gemGrab: ["Gem Fort"],
+      heist: ["Kaboom Canyon"],
+      hotZone: ["Dueling Beetles"],
+      knockout: ["New Horizons"],
+      bounty: ["Dry Season"]
+    };
+
+    function updateMaps() {
+      mapSelect.replaceChildren(...mapsByMode[modeSelect.value].map((map) => {
+        const option = document.createElement("option");
+        option.value = map;
+        option.textContent = map;
+        return option;
+      }));
+    }
+
+    modeSelect.addEventListener("change", updateMaps);
+    updateMaps();
 
     form.addEventListener("submit", async (event) => {
       event.preventDefault();
