@@ -24,7 +24,8 @@ pip install -r requirements.txt
 uvicorn app.main:app --reload
 ```
 
-Puis ouvrir `http://127.0.0.1:8000/docs`.
+Puis ouvrir `http://127.0.0.1:8000/` pour utiliser le formulaire interactif,
+ou `http://127.0.0.1:8000/docs` pour tester directement les endpoints.
 
 Les endpoints de santé sont séparés : `/health` vérifie que le processus est
 vivant, tandis que `/health/ready` vérifie que les données d'entraînement sont
