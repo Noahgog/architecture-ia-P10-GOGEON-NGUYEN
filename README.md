@@ -34,7 +34,10 @@ Les métriques cumulées du processus sont disponibles sur `GET /metrics` :
 
 - nombre de requêtes `/predict` ;
 - nombre d'erreurs de prédiction ;
-- latence totale et moyenne du modèle.
+- latence totale et moyenne du modèle ;
+- latences p50, p95 et p99 des 1 000 dernières prédictions réussies au maximum.
+  Cette fenêtre bornée fournit une indication opérationnelle sans faire
+  croître la mémoire au fil du temps.
 
 ## Préparer les données Brawl Stars
 
@@ -87,15 +90,17 @@ Pour mesurer aussi la montée en charge, ajouter par exemple
 
 Le script mesure :
 
-- latence modèle seul ;
-- latence HTTP bout-en-bout ;
+- latence modèle seul et latence HTTP bout-en-bout (p50, p95 et p99) ;
 - overhead du service ;
 - throughput ;
 - taux d'erreur ;
-- CPU du processus pendant la charge HTTP et mémoire résidente (RSS) du
-  processus en MiB.
+- CPU et mémoire résidente (RSS) du processus de benchmark pendant la charge
+  HTTP. Ces ressources concernent le générateur de charge, pas le serveur API.
 
 Les résultats sont écrits dans `results/benchmark_*.csv`. Le rapport à compléter est dans `docs/rapport.md`.
+Le fichier JSON associé conserve aussi la version de Python, les versions des
+dépendances principales et le nombre de CPU logiques pour faciliter la
+reproductibilité.
 
 ## Reproductibilité
 

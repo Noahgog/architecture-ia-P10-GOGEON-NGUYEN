@@ -3,10 +3,15 @@ from __future__ import annotations
 import unittest
 from unittest.mock import Mock, patch
 
-from scripts.benchmark import SAMPLE, run_api
+from scripts.benchmark import SAMPLE, percentile, run_api
 
 
 class BenchmarkTests(unittest.TestCase):
+    def test_percentile_interpolates_between_samples(self) -> None:
+        self.assertEqual(percentile([10.0, 20.0, 30.0], 0.50), 20.0)
+        self.assertEqual(percentile([10.0, 20.0], 0.50), 15.0)
+        self.assertEqual(percentile([10.0], 0.99), 10.0)
+
     @patch("scripts.benchmark.request_api", side_effect=[(12.0, False), (8.0, True)])
     @patch("scripts.benchmark.psutil.Process")
     def test_run_api_reports_process_resources(

@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import math
+from collections import deque
 from threading import Lock
 
 from fastapi import FastAPI, HTTPException
@@ -33,12 +35,33 @@ class MetricsResponse(BaseModel):
     prediction_errors_total: int
     model_latency_total_ms: float
     model_latency_average_ms: float
+    model_latency_p50_ms: float
+    model_latency_p95_ms: float
+    model_latency_p99_ms: float
+    model_latency_samples: int
 
 
 _metrics_lock = Lock()
+_LATENCY_WINDOW_SIZE = 1000
 _prediction_requests_total = 0
 _prediction_errors_total = 0
 _model_latency_total_ms = 0.0
+_model_latency_samples: deque[float] = deque(maxlen=_LATENCY_WINDOW_SIZE)
+
+
+def _percentile(values: list[float], quantile: float) -> float:
+    if not values:
+        return 0.0
+    ordered = sorted(values)
+    position = (len(ordered) - 1) * quantile
+    lower_index = math.floor(position)
+    upper_index = math.ceil(position)
+    if lower_index == upper_index:
+        return ordered[lower_index]
+    fraction = position - lower_index
+    return ordered[lower_index] + (
+        ordered[upper_index] - ordered[lower_index]
+    ) * fraction
 
 
 @app.get("/health")
@@ -61,6 +84,7 @@ def metrics() -> MetricsResponse:
         requests_total = _prediction_requests_total
         errors_total = _prediction_errors_total
         latency_total_ms = _model_latency_total_ms
+        latency_samples = list(_model_latency_samples)
 
     successful_requests = requests_total - errors_total
     average_latency_ms = (
@@ -71,6 +95,10 @@ def metrics() -> MetricsResponse:
         prediction_errors_total=errors_total,
         model_latency_total_ms=latency_total_ms,
         model_latency_average_ms=average_latency_ms,
+        model_latency_p50_ms=_percentile(latency_samples, 0.50),
+        model_latency_p95_ms=_percentile(latency_samples, 0.95),
+        model_latency_p99_ms=_percentile(latency_samples, 0.99),
+        model_latency_samples=len(latency_samples),
     )
 
 
@@ -107,6 +135,7 @@ def predict(request: PredictionRequest) -> PredictionResponse:
 
     with _metrics_lock:
         _model_latency_total_ms += model_latency_ms
+        _model_latency_samples.append(model_latency_ms)
 
     return PredictionResponse(
         predictions=[

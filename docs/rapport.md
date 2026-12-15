@@ -28,6 +28,11 @@ Décrire l'API, le format d'entrée/sortie, les contraintes de latence, throughp
 | Batch sizes | 1, 4, 16 |
 | Précision | float64 dans la baseline |
 
+Conserver avec chaque exécution le JSON de métadonnées produit par le
+benchmark : il précise notamment la version de Python, les versions logicielles
+et le nombre de CPU logiques. Les mesures CPU/RSS du script concernent le
+processus client qui génère la charge, et non le serveur API.
+
 ## 3. Résultats
 
 Évaluer d'abord le modèle avec
@@ -36,7 +41,9 @@ les métriques de classification du JSON produit, en précisant le fichier de
 données et les paramètres de séparation. Ne pas interpréter les métriques du
 petit échantillon pédagogique comme une estimation de qualité réelle.
 
-Copier ici le tableau produit par `scripts/benchmark.py` et ajouter un graphique latence/throughput.
+Copier ici le tableau produit par `python -m scripts.benchmark` (latences
+p50/p95/p99, throughput, taux d'erreur et ressources du client) et ajouter un
+graphique latence/throughput.
 
 ## 4. Analyse de l'overhead
 
@@ -48,7 +55,10 @@ Identifier le goulot mesuré. Comparer au moins une variante avec le même proto
 
 ## 6. Déploiement et supervision
 
-Décrire l'image Docker ou le processus Uvicorn, les health checks, logs, métriques de latence p50/p95/p99, throughput, taux d'erreur, CPU, mémoire et dérive des entrées.
+Décrire l'image Docker ou le processus Uvicorn, les health checks, logs,
+métriques de latence p50/p95/p99, throughput, taux d'erreur, CPU, mémoire et
+dérive des entrées. L'endpoint `/metrics` fournit les percentiles de latence
+modèle sur une fenêtre glissante bornée aux 1 000 dernières requêtes réussies.
 
 ## 7. Conclusion d'ingénierie
 

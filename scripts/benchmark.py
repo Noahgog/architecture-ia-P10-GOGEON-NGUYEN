@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import argparse
 import csv
+import importlib.metadata
 import json
 import platform
 import statistics
@@ -44,8 +45,13 @@ SAMPLE = BrawlMatch(
 
 def percentile(values: list[float], value: float) -> float:
     ordered = sorted(values)
-    index = min(len(ordered) - 1, max(0, round((len(ordered) - 1) * value)))
-    return ordered[index]
+    position = (len(ordered) - 1) * value
+    lower_index = int(position)
+    upper_index = min(lower_index + 1, len(ordered) - 1)
+    fraction = position - lower_index
+    return ordered[lower_index] + (
+        ordered[upper_index] - ordered[lower_index]
+    ) * fraction
 
 
 def run_model(batch: list[BrawlMatch], repetitions: int) -> list[float]:
@@ -135,9 +141,13 @@ def main() -> None:
                 "batch_size": batch_size,
                 "requests": args.requests,
                 "model_median_ms": round(model_median, 4),
+                "model_p50_ms": round(percentile(model_latencies, 0.50), 4),
                 "model_p95_ms": round(percentile(model_latencies, 0.95), 4),
+                "model_p99_ms": round(percentile(model_latencies, 0.99), 4),
                 "api_median_ms": round(api_median, 4),
+                "api_p50_ms": round(percentile(api_latencies, 0.50), 4),
                 "api_p95_ms": round(percentile(api_latencies, 0.95), 4),
+                "api_p99_ms": round(percentile(api_latencies, 0.99), 4),
                 "overhead_median_ms": round(api_median - model_median, 4),
                 "throughput_req_s": round(
                     args.requests / api_wall_time_seconds, 4
@@ -160,6 +170,17 @@ def main() -> None:
         "python": sys.version,
         "platform": platform.platform(),
         "processor": platform.processor(),
+        "logical_cpu_count": psutil.cpu_count(logical=True),
+        "package_versions": {
+            package: importlib.metadata.version(package)
+            for package in (
+                "fastapi",
+                "numpy",
+                "psutil",
+                "requests",
+                "scikit-learn",
+            )
+        },
         "url": args.url,
         "requests": args.requests,
         "batch_sizes": args.batch_sizes,

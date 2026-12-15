@@ -30,6 +30,9 @@ flowchart LR
   exemples évalués ;
 - validation des données : colonnes requises, catégories non vides, valeurs
   numériques finies et labels binaires sont vérifiés avant l'entraînement.
+- supervision : `/metrics` expose les latences p50/p95/p99 des 1 000 dernières
+  prédictions réussies au maximum ; le benchmark capture aussi les mêmes
+  percentiles et les versions logicielles de l'environnement client.
 
 ## Préparation des données
 
