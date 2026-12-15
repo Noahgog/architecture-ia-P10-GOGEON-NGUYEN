@@ -35,6 +35,24 @@ def parse_args() -> argparse.Namespace:
     return parser.parse_args()
 
 
+def classification_metrics(
+    labels: list[int],
+    predicted_labels: list[int],
+    ranking_scores: list[float],
+) -> dict[str, Any]:
+    return {
+        "accuracy": float(accuracy_score(labels, predicted_labels)),
+        "balanced_accuracy": float(balanced_accuracy_score(labels, predicted_labels)),
+        "precision": float(precision_score(labels, predicted_labels, zero_division=0)),
+        "recall": float(recall_score(labels, predicted_labels, zero_division=0)),
+        "f1": float(f1_score(labels, predicted_labels, zero_division=0)),
+        "roc_auc": float(roc_auc_score(labels, ranking_scores)),
+        "confusion_matrix": confusion_matrix(
+            labels, predicted_labels, labels=[0, 1]
+        ).tolist(),
+    }
+
+
 def evaluate_model(
     data_path: Path = DATA_PATH,
     test_size: float = 0.2,
@@ -67,6 +85,22 @@ def evaluate_model(
     predicted_labels = model.predict(test_rows)
     positive_class_index = list(model.classes_).index(1)
     positive_probabilities = model.predict_proba(test_rows)[:, positive_class_index]
+    elo_differences = [float(row[2]) - float(row[3]) for row in test_rows]
+    elo_predictions = [int(difference > 0) for difference in elo_differences]
+    model_metrics = classification_metrics(
+        test_labels,
+        [int(label) for label in predicted_labels],
+        [float(score) for score in positive_probabilities],
+    )
+    elo_metrics = classification_metrics(test_labels, elo_predictions, elo_differences)
+    comparable_metrics = (
+        "accuracy",
+        "balanced_accuracy",
+        "precision",
+        "recall",
+        "f1",
+        "roc_auc",
+    )
     return {
         "data_path": str(data_path),
         "random_state": random_state,
@@ -74,22 +108,17 @@ def evaluate_model(
         "train_samples": len(train_rows),
         "test_samples": len(test_rows),
         "class_counts": {str(label): count for label, count in class_counts.items()},
-        "metrics": {
-            "accuracy": float(accuracy_score(test_labels, predicted_labels)),
-            "balanced_accuracy": float(
-                balanced_accuracy_score(test_labels, predicted_labels)
+        "metrics": model_metrics,
+        "elo_baseline": {
+            "rule": (
+                "Predict team 1 when its average Elo is strictly higher; "
+                "ties predict team 2."
             ),
-            "precision": float(
-                precision_score(test_labels, predicted_labels, zero_division=0)
-            ),
-            "recall": float(
-                recall_score(test_labels, predicted_labels, zero_division=0)
-            ),
-            "f1": float(f1_score(test_labels, predicted_labels, zero_division=0)),
-            "roc_auc": float(roc_auc_score(test_labels, positive_probabilities)),
-            "confusion_matrix": confusion_matrix(
-                test_labels, predicted_labels, labels=[0, 1]
-            ).tolist(),
+            "metrics": elo_metrics,
+        },
+        "model_minus_elo_baseline": {
+            metric: model_metrics[metric] - elo_metrics[metric]
+            for metric in comparable_metrics
         },
     }
 

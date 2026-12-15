@@ -27,7 +27,8 @@ flowchart LR
   readiness, avec verrou pour éviter plusieurs initialisations concurrentes.
 - qualité : `scripts/evaluate_model.py` partage le pipeline d'inférence et
   produit des métriques sur un jeu de test stratifié, sans entraîner sur les
-  exemples évalués ;
+  exemples évalués ; il compare aussi le modèle à une baseline Elo simple sur
+  les mêmes exemples réservés au test ;
 - validation des données : colonnes requises, catégories non vides, valeurs
   numériques finies et labels binaires sont vérifiés avant l'entraînement.
 - supervision : `/metrics` expose les latences p50/p95/p99 des 1 000 dernières

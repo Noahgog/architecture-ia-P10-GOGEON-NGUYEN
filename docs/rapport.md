@@ -37,9 +37,11 @@ processus client qui génère la charge, et non le serveur API.
 
 Évaluer d'abord le modèle avec
 `python -m scripts.evaluate_model --test-size 0.2 --random-state 42`. Reporter
-les métriques de classification du JSON produit, en précisant le fichier de
-données et les paramètres de séparation. Ne pas interpréter les métriques du
-petit échantillon pédagogique comme une estimation de qualité réelle.
+les métriques de classification du modèle et de la baseline Elo du JSON, ainsi
+que leurs écarts, en précisant le fichier de données et les paramètres de
+séparation. Les deux sont évalués sur le même jeu de test. Ne pas interpréter
+les métriques du petit échantillon pédagogique comme une estimation de qualité
+réelle.
 
 Copier ici le tableau produit par `python -m scripts.benchmark` (latences
 p50/p95/p99, throughput, taux d'erreur et ressources du client) et ajouter un
