@@ -78,7 +78,8 @@ Le script mesure :
 - overhead du service ;
 - throughput ;
 - taux d'erreur ;
-- CPU et mémoire du processus de benchmark.
+- CPU du processus pendant la charge HTTP et mémoire résidente (RSS) du
+  processus en MiB.
 
 Les résultats sont écrits dans `results/benchmark_*.csv`. Le rapport à compléter est dans `docs/rapport.md`.
 

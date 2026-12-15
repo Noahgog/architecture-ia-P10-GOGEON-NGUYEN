@@ -81,7 +81,9 @@ def run_api(
     repetitions: int,
     concurrency: int,
     timeout: float,
-) -> tuple[list[float], int, float]:
+) -> tuple[list[float], int, float, float, float]:
+    process = psutil.Process()
+    process.cpu_percent()
     started = time.perf_counter()
     with ThreadPoolExecutor(max_workers=concurrency) as executor:
         results = list(
@@ -93,7 +95,9 @@ def run_api(
     wall_time_seconds = time.perf_counter() - started
     latencies = [latency for latency, _ in results]
     errors = sum(failed for _, failed in results)
-    return latencies, errors, wall_time_seconds
+    cpu_percent = process.cpu_percent()
+    memory_rss_mb = process.memory_info().rss / (1024 * 1024)
+    return latencies, errors, wall_time_seconds, cpu_percent, memory_rss_mb
 
 
 def main() -> None:
@@ -111,7 +115,13 @@ def main() -> None:
     for batch_size in (int(value) for value in args.batch_sizes.split(",")):
         batch = [SAMPLE] * batch_size
         model_latencies = run_model(batch, args.requests)
-        api_latencies, errors, api_wall_time_seconds = run_api(
+        (
+            api_latencies,
+            errors,
+            api_wall_time_seconds,
+            cpu_percent,
+            memory_rss_mb,
+        ) = run_api(
             args.url,
             batch,
             args.requests,
@@ -134,8 +144,8 @@ def main() -> None:
                 ),
                 "error_rate": round(errors / args.requests, 4),
                 "concurrency": args.concurrency,
-                "cpu_percent": psutil.cpu_percent(interval=0.1),
-                "memory_percent": psutil.virtual_memory().percent,
+                "cpu_percent": round(cpu_percent, 4),
+                "memory_rss_mb": round(memory_rss_mb, 4),
             }
         )
 
