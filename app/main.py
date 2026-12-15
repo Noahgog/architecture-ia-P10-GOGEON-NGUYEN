@@ -2,10 +2,12 @@ from __future__ import annotations
 
 import math
 from collections import deque
+from pathlib import Path
 from threading import Lock
 
 from fastapi import FastAPI, HTTPException
 from fastapi.responses import HTMLResponse
+from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
 from app.brawl_model import BrawlMatch, get_model, predict_batch
@@ -14,6 +16,11 @@ app = FastAPI(
     title="P10 IA as a Service",
     version="0.1.0",
     description="API de prédiction du vainqueur d'un match Brawl Stars.",
+)
+app.mount(
+    "/static",
+    StaticFiles(directory=Path(__file__).parent / "static"),
+    name="static",
 )
 
 
@@ -57,8 +64,8 @@ _HOME_PAGE = """<!doctype html>
   <title>Prédiction Brawl Stars</title>
   <style>
     :root { color-scheme: dark; font-family: system-ui, sans-serif; background: #10131d; color: #f5f6fa; }
-    body { margin: 0; min-height: 100vh; display: grid; place-items: center; padding: 24px; box-sizing: border-box; }
-    main { width: min(100%, 620px); background: #1b2030; border: 1px solid #343b52; border-radius: 20px; padding: clamp(22px, 5vw, 40px); box-sizing: border-box; box-shadow: 0 24px 80px #0005; }
+    body { margin: 0; min-height: 100vh; display: grid; place-items: center; padding: 24px; box-sizing: border-box; background: linear-gradient(120deg, #10131d99, #10131d88), url("/static/arena-background.svg") center / cover fixed; }
+    main { width: min(100%, 620px); background: #1b2030e8; border: 1px solid #ffffff30; border-radius: 20px; padding: clamp(22px, 5vw, 40px); box-sizing: border-box; box-shadow: 0 24px 80px #0008; backdrop-filter: blur(8px); }
     h1 { margin: 0 0 8px; font-size: clamp(1.7rem, 5vw, 2.4rem); }
     p { color: #b7bfd3; line-height: 1.55; }
     form { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; margin-top: 24px; }
