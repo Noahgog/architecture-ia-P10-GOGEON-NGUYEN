@@ -44,11 +44,25 @@ depuis [EliF77/brawlstars-ranked](https://huggingface.co/datasets/EliF77/brawlst
 lancer :
 
 ```powershell
-python scripts/prepare_brawl_data.py --limit 100000
+python -m scripts.prepare_brawl_data --limit 100000
 ```
 
 Le fichier généré est local. La variable `BRAWL_DATA_PATH` permet de choisir
 un autre CSV préparé.
+
+## Évaluer la qualité du modèle
+
+Après avoir préparé le CSV, lancer une évaluation hors ligne avec une
+séparation stratifiée entraînement/test :
+
+```powershell
+python -m scripts.evaluate_model --test-size 0.2 --random-state 42 --output results/evaluation.json
+```
+
+Le rapport JSON comprend accuracy, balanced accuracy, précision, rappel,
+F1-score, ROC-AUC, matrice de confusion et distribution des classes. Le jeu de
+démarrage versionné est uniquement pédagogique ; ses métriques ne représentent
+pas la qualité du modèle sur des matchs réels.
 
 ## Exemple de requête
 
@@ -65,7 +79,7 @@ Invoke-RestMethod `
 Avec l'API démarrée dans un terminal :
 
 ```powershell
-python scripts/benchmark.py --url http://127.0.0.1:8000/predict --requests 200 --batch-sizes 1,4,16
+python -m scripts.benchmark --url http://127.0.0.1:8000/predict --requests 200 --batch-sizes 1,4,16
 ```
 
 Pour mesurer aussi la montée en charge, ajouter par exemple
@@ -96,6 +110,7 @@ app/
   model.py         baseline historique Iris
 scripts/
   benchmark.py     charge et comparaison modèle/API
+  evaluate_model.py évaluation stratifiée hors ligne du modèle
   prepare_brawl_data.py prépare un échantillon Hugging Face
 data/
   brawlstars_ranked_sample.csv échantillon minimal de démarrage

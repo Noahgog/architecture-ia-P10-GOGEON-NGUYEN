@@ -9,7 +9,8 @@ du mode, de la carte et des agrégats d'Elo et de niveau de pouvoir des deux
 
 La base utilise un échantillon CSV local pour démarrer rapidement. Les résultats
 de performance doivent être produits avec un échantillon préparé par
-`scripts/prepare_brawl_data.py`, et non avec l'échantillon pédagogique versionné.
+`python -m scripts.prepare_brawl_data`, et non avec l'échantillon pédagogique
+versionné.
 
 ## 1. Cahier des charges
 
@@ -28,6 +29,12 @@ Décrire l'API, le format d'entrée/sortie, les contraintes de latence, throughp
 | Précision | float64 dans la baseline |
 
 ## 3. Résultats
+
+Évaluer d'abord le modèle avec
+`python -m scripts.evaluate_model --test-size 0.2 --random-state 42`. Reporter
+les métriques de classification du JSON produit, en précisant le fichier de
+données et les paramètres de séparation. Ne pas interpréter les métriques du
+petit échantillon pédagogique comme une estimation de qualité réelle.
 
 Copier ici le tableau produit par `scripts/benchmark.py` et ajouter un graphique latence/throughput.
 

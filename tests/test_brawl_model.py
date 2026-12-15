@@ -4,7 +4,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from app.brawl_model import BrawlMatch, build_model, predict_batch
+from app.brawl_model import BrawlMatch, build_model, predict_batch, read_training_data
 
 
 class BrawlModelTests(unittest.TestCase):
@@ -33,6 +33,36 @@ class BrawlModelTests(unittest.TestCase):
             missing_path = Path(directory) / "missing.csv"
             with self.assertRaises(FileNotFoundError):
                 build_model(missing_path)
+
+    def test_training_data_rejects_non_finite_features(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "invalid.csv"
+            path.write_text(
+                "mode,map,team_1_avg_elo,team_2_avg_elo,"
+                "team_1_avg_power,team_2_avg_power,team_1_win\n"
+                "brawlBall,Map,NaN,10,11,11,1\n"
+                "gemGrab,Map,10,11,11,11,0\n",
+                encoding="utf-8",
+            )
+
+            with self.assertRaisesRegex(ValueError, "non-finite"):
+                read_training_data(path)
+
+    def test_training_data_requires_binary_labels_and_required_columns(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "invalid.csv"
+            path.write_text(
+                "mode,map,team_1_avg_elo,team_2_avg_elo,"
+                "team_1_avg_power,team_2_avg_power,team_1_win\n"
+                "brawlBall,Map,10,10,11,11,2\n",
+                encoding="utf-8",
+            )
+            with self.assertRaisesRegex(ValueError, "label outside 0 and 1"):
+                read_training_data(path)
+
+            path.write_text("mode,map,team_1_win\n", encoding="utf-8")
+            with self.assertRaisesRegex(ValueError, "missing columns"):
+                read_training_data(path)
 
 
 if __name__ == "__main__":

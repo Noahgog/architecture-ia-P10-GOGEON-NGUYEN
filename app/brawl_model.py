@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import csv
+import math
 import os
 from dataclasses import dataclass
 from pathlib import Path
@@ -42,36 +43,80 @@ class Prediction:
     confidence: float
 
 
-def _read_training_rows(path: Path) -> tuple[list[list[object]], list[int]]:
+def read_training_data(path: Path) -> tuple[list[list[object]], list[int]]:
     if not path.exists():
         raise FileNotFoundError(
             f"Training data not found at {path}. Run "
-            "`python scripts/prepare_brawl_data.py --limit 100000` first."
+            "`python -m scripts.prepare_brawl_data --limit 100000` first."
         )
 
     rows: list[list[object]] = []
     labels: list[int] = []
     with path.open(newline="", encoding="utf-8") as file:
-        for row in csv.DictReader(file):
-            rows.append(
-                [
-                    row["mode"],
-                    row["map"],
+        reader = csv.DictReader(file)
+        required_columns = {
+            "mode",
+            "map",
+            "team_1_avg_elo",
+            "team_2_avg_elo",
+            "team_1_avg_power",
+            "team_2_avg_power",
+            "team_1_win",
+        }
+        missing_columns = required_columns - set(reader.fieldnames or [])
+        if missing_columns:
+            raise ValueError(
+                "Training data is missing columns: "
+                f"{', '.join(sorted(missing_columns))}"
+            )
+
+        for line_number, row in enumerate(reader, start=2):
+            if None in row:
+                raise ValueError(f"Training data row {line_number} has extra values")
+            try:
+                mode = row["mode"].strip()
+                map_name = row["map"].strip()
+                numeric_features = [
                     float(row["team_1_avg_elo"]),
                     float(row["team_2_avg_elo"]),
                     float(row["team_1_avg_power"]),
                     float(row["team_2_avg_power"]),
                 ]
+                label = int(row["team_1_win"])
+            except (AttributeError, TypeError, ValueError) as error:
+                raise ValueError(
+                    f"Training data row {line_number} contains invalid values"
+                ) from error
+
+            if not mode or not map_name:
+                raise ValueError(
+                    f"Training data row {line_number} has an empty mode or map"
+                )
+            if not all(math.isfinite(value) for value in numeric_features):
+                raise ValueError(
+                    f"Training data row {line_number} contains "
+                    "non-finite numeric values"
+                )
+            if label not in (0, 1):
+                raise ValueError(
+                    f"Training data row {line_number} has a label outside 0 and 1"
+                )
+
+            rows.append(
+                [
+                    mode,
+                    map_name,
+                    *numeric_features,
+                ]
             )
-            labels.append(int(row["team_1_win"]))
+            labels.append(label)
     if len(set(labels)) < 2:
         raise ValueError("Training data must contain both winning classes")
     return rows, labels
 
 
-def build_model(path: Path = DATA_PATH) -> Pipeline:
-    rows, labels = _read_training_rows(path)
-    model = Pipeline(
+def build_pipeline() -> Pipeline:
+    return Pipeline(
         [
             (
                 "preprocessor",
@@ -103,6 +148,11 @@ def build_model(path: Path = DATA_PATH) -> Pipeline:
             ),
         ]
     )
+
+
+def build_model(path: Path = DATA_PATH) -> Pipeline:
+    rows, labels = read_training_data(path)
+    model = build_pipeline()
     model.fit(rows, labels)
     return model
 

@@ -25,14 +25,28 @@ flowchart LR
   readiness vérifiant le chargement des données et du pipeline ;
 - cycle de vie : modèle chargé à la première requête ou au contrôle de
   readiness, avec verrou pour éviter plusieurs initialisations concurrentes.
+- qualité : `scripts/evaluate_model.py` partage le pipeline d'inférence et
+  produit des métriques sur un jeu de test stratifié, sans entraîner sur les
+  exemples évalués ;
+- validation des données : colonnes requises, catégories non vides, valeurs
+  numériques finies et labels binaires sont vérifiés avant l'entraînement.
 
 ## Préparation des données
 
-`python scripts/prepare_brawl_data.py --limit 100000` télécharge uniquement un
+`python -m scripts.prepare_brawl_data --limit 100000` télécharge uniquement un
 échantillon reproductible du split `season55` et produit le CSV consommé par le
 modèle. Les noms des brawlers sont conservés dans le dataset source mais cette
 première base ne les encode pas encore ; ils constituent une extension prévue
 pour mesurer l'impact de la dimension catégorielle.
+
+## Évaluation du modèle
+
+L'évaluation hors ligne utilise une séparation stratifiée, paramétrable avec
+`--test-size` et `--random-state` via `python -m scripts.evaluate_model`.
+Elle rapporte accuracy, balanced accuracy, précision, rappel, F1-score,
+ROC-AUC et matrice de confusion. Utiliser un échantillon réel préparé avec
+`python -m scripts.prepare_brawl_data` : les scores sur le petit CSV
+pédagogique ne sont pas représentatifs.
 
 ## Variantes à tester
 
