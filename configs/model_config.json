@@ -1,0 +1,19 @@
+{
+  "random_state": 42,
+  "baseline": {
+    "name": "logistic",
+    "classifier": {
+      "C": 1.0,
+      "max_iter": 500,
+      "class_weight": "balanced"
+    }
+  },
+  "variant": {
+    "name": "random_forest",
+    "classifier": {
+      "n_estimators": 200,
+      "class_weight": "balanced_subsample",
+      "n_jobs": 1
+    }
+  }
+}

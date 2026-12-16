@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import csv
+import json
 import os
 from dataclasses import dataclass
 from pathlib import Path
@@ -16,6 +17,7 @@ from sklearn.preprocessing import OneHotEncoder
 
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
+CONFIG_PATH = PROJECT_ROOT / "configs/model_config.json"
 DATA_PATH = Path(
     os.getenv(
         "BRAWL_DATA_PATH",
@@ -35,6 +37,11 @@ MATCH_COLUMNS = [
     "team_2_brawler_2",
     "team_2_brawler_3",
 ]
+
+
+def model_config() -> dict[str, object]:
+    with CONFIG_PATH.open(encoding="utf-8") as file:
+        return json.load(file)
 
 
 @dataclass(frozen=True)
@@ -123,15 +130,19 @@ def _build_preprocessor() -> ColumnTransformer:
 
 
 def build_pipeline() -> Pipeline:
+    configuration = model_config()
+    baseline = configuration["baseline"]
+    classifier = baseline["classifier"]
     return Pipeline(
         [
             ("preprocessor", _build_preprocessor()),
             (
                 "classifier",
                 LogisticRegression(
-                    max_iter=500,
-                    class_weight="balanced",
-                    random_state=42,
+                    C=float(classifier["C"]),
+                    max_iter=int(classifier["max_iter"]),
+                    class_weight=str(classifier["class_weight"]),
+                    random_state=int(configuration["random_state"]),
                 ),
             ),
         ]
@@ -139,16 +150,19 @@ def build_pipeline() -> Pipeline:
 
 
 def build_random_forest_pipeline() -> Pipeline:
+    configuration = model_config()
+    variant = configuration["variant"]
+    classifier = variant["classifier"]
     return Pipeline(
         [
             ("preprocessor", _build_preprocessor()),
             (
                 "classifier",
                 RandomForestClassifier(
-                    n_estimators=200,
-                    class_weight="balanced_subsample",
-                    random_state=42,
-                    n_jobs=1,
+                    n_estimators=int(classifier["n_estimators"]),
+                    class_weight=str(classifier["class_weight"]),
+                    random_state=int(configuration["random_state"]),
+                    n_jobs=int(classifier["n_jobs"]),
                 ),
             ),
         ]

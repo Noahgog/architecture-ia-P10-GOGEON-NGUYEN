@@ -10,7 +10,7 @@ from pathlib import Path
 import psutil
 from sklearn.model_selection import train_test_split
 
-from app.brawl_model import (
+from src.brawl_model import (
     DATA_PATH,
     build_pipeline,
     build_random_forest_pipeline,

@@ -6,7 +6,7 @@ from unittest.mock import patch
 
 from fastapi.testclient import TestClient
 
-from app.brawl_model import Prediction
+from src.brawl_model import Prediction
 from app.main import app
 
 

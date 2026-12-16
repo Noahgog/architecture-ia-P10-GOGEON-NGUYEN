@@ -4,7 +4,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from app.brawl_model import BrawlMatch, build_model, predict_batch, read_training_data
+from src.brawl_model import BrawlMatch, build_model, predict_batch, read_training_data
 
 TRAINING_HEADER = (
     "mode,map,team_1_brawler_1,team_1_brawler_2,team_1_brawler_3,"

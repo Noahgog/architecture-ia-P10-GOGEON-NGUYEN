@@ -1,0 +1,10 @@
+{
+  "instances": [
+    {
+      "mode": "brawlBall",
+      "map": "Sneaky Fields",
+      "team_1_brawlers": ["shelly", "colt", "nita"],
+      "team_2_brawlers": ["el primo", "poco", "rosa"]
+    }
+  ]
+}

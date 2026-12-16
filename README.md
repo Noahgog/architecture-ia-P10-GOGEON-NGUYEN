@@ -181,7 +181,8 @@ taille du batch pour éviter de confondre ces deux mesures.
 
 Les sorties brutes remises sont archivées dans [`results/evidence/`](results/evidence/).
 Le protocole exécuté, le tableau comparatif et la conclusion sont dans
-[`docs/rapport.md`](docs/rapport.md). Les fichiers JSON associés conservent
+[`docs/rapport.md`](docs/rapport.md). La version PDF remise est disponible
+dans [`docs/rapport.pdf`](docs/rapport.pdf). Les fichiers JSON associés conservent
 la configuration, la version de Python, les dépendances et le matériel.
 
 ## KPI et gates ESEO
@@ -237,6 +238,8 @@ app/
   main.py          API FastAPI
   brawl_model.py   modèle et preprocessing Brawl Stars
   model.py         baseline historique Iris
+configs/
+  model_config.json paramètres baseline, variante et random_state
 scripts/
   benchmark.py     charge et comparaison modèle/API
   evaluate_model.py évaluation stratifiée hors ligne du modèle
@@ -244,6 +247,10 @@ scripts/
   monitoring_smoke.py scénario d'anomalie contrôlée
   prepare_brawl_data.py prépare un échantillon Hugging Face
   process_metrics.py échantillonnage du RSS de pointe
+src/
+  __init__.py
+  brawl_model.py modèle et pipeline Brawl Stars
+  model.py      baseline historique Iris
 data/
   brawlstars_ranked_sample.csv échantillon minimal de démarrage
 documents/
@@ -251,7 +258,10 @@ documents/
 docs/
   architecture.md  schémas logique et matériel
   rapport.md       rapport expérimental et décision
+  rapport.pdf      rapport final paginé prêt pour remise
 results/evidence/  mesures brutes, KPI et scénario de monitoring
+examples/
+  entrées de démonstration autorisées et exemples de requêtes
 ```
 
 ## Limites de la base

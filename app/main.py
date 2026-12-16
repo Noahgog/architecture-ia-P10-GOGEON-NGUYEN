@@ -13,7 +13,7 @@ from fastapi.responses import HTMLResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
-from app.brawl_model import BrawlMatch, get_model, predict_batch
+from src.brawl_model import BrawlMatch, get_model, predict_batch
 
 app = FastAPI(
     title="P10 IA as a Service",

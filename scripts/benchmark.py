@@ -16,7 +16,7 @@ from pathlib import Path
 import psutil
 import requests
 
-from app.brawl_model import DATA_PATH, BrawlMatch, predict_batch
+from src.brawl_model import DATA_PATH, BrawlMatch, predict_batch
 from scripts.process_metrics import PeakRssSampler
 
 
