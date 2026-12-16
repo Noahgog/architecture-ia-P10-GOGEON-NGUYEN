@@ -25,7 +25,7 @@ WARMUP_REPETITIONS = 5
 
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description="Benchmark modèle seul et API HTTP")
-    parser.add_argument("--url", default="http://127.0.0.1:8000/predict")
+    parser.add_argument("--url", default="http://127.0.0.1:8001/predict")
     parser.add_argument("--requests", type=int, default=100)
     parser.add_argument("--batch-sizes", default="1,4,16")
     parser.add_argument(

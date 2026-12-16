@@ -9,8 +9,8 @@ pour les matchs classés de Brawl Stars.
 
 | Étudiant·e | Contribution |
 |---|---|
-| Noah Gogeon | Commits historiques sur l'interface et l'évolution du prototype Brawlédiction; détail de la contribution à confirmer par le binôme. |
-| Binôme | Nom/prénom et répartition de contribution à compléter par le binôme; ces informations ne sont pas présentes dans l'historique accessible du dépôt. |
+| Noah Gogeon | Interface, modèle, API et livrables du projet P10 à l'ESEO. |
+| Enzo Nguyen | Coéquipier du projet P10, API as a Service à l'ESEO. |
 
 **Référence :** projet P10 — IA as a Service avec FastAPI. Pour la remise,
 transmettre le SHA exact de la branche soumise avec `git rev-parse HEAD`.
@@ -51,11 +51,11 @@ de mesure, le CPU/RAM utilisés et les choix Edge/Cloud/FPGA.
 python -m venv .venv
 .\.venv\Scripts\Activate.ps1
 pip install -r requirements.txt
-uvicorn app.main:app --reload
+uvicorn app.main:app --reload --port 8001
 ```
 
-Puis ouvrir `http://127.0.0.1:8000/` pour utiliser le formulaire interactif,
-ou `http://127.0.0.1:8000/docs` pour tester directement les endpoints.
+Puis ouvrir `http://127.0.0.1:8001/` pour utiliser le formulaire interactif,
+ou `http://127.0.0.1:8001/docs` pour tester directement les endpoints.
 
 Les endpoints de santé sont séparés : `/health` vérifie que le processus est
 vivant, tandis que `/health/ready` vérifie que les données d'entraînement sont
@@ -121,7 +121,7 @@ réentraîne son modèle au démarrage et ne charge pas cet artefact.
 
 ```powershell
 Invoke-RestMethod `
-  -Uri http://127.0.0.1:8000/predict `
+  -Uri http://127.0.0.1:8001/predict `
   -Method Post `
   -ContentType "application/json" `
   -Body '{"instances":[{"mode":"brawlBall","map":"Sneaky Fields","team_1_brawlers":["shelly","colt","nita"],"team_2_brawlers":["el primo","poco","rosa"]}]}'
@@ -149,7 +149,7 @@ qui utilise le mode, la carte et les six choix de brawlers.
 Avec l'API démarrée dans un terminal :
 
 ```powershell
-python -m scripts.benchmark --url http://127.0.0.1:8000/predict --requests 200 --batch-sizes 1,4,16 --server-pid 1234
+python -m scripts.benchmark --url http://127.0.0.1:8001/predict --requests 200 --batch-sizes 1,4,16 --server-pid 1234
 ```
 
 Vérifier d'abord que `/health/ready` répond, puis remplacer `1234` par le PID
@@ -201,12 +201,12 @@ pas présentées comme préenregistrées. Cette limite laisse G0 partiel.
 | Gate | Statut | Preuve principale |
 |---|---|---|
 | G0 · Cadrage et cibles | **PARTIEL** | Cahier des charges et KPI ci-dessus; cibles non datées avant la première campagne. |
-| G1 · Baseline | **PASS** | [Dataset versionné, split et métriques](docs/rapport.md#qualité-de-classification). |
-| G2 · Profiling | **PASS** | [Protocole, latence, débit, CPU et RSS de pointe](docs/rapport.md#latence-overhead-débit-et-erreurs). |
-| G3 · Variante et compromis | **PASS** | [Mesures logistique vs forêt](docs/rapport.md#comparaison-des-variantes). |
+| G1 · Baseline | **PASS** | [Dataset, split et métriques](docs/rapport.md). |
+| G2 · Profiling | **PASS** | [Protocole, latence, débit, CPU et RSS](docs/rapport.md). |
+| G3 · Variante et compromis | **PASS** | [Mesures logistique vs forêt](docs/rapport.md). |
 | G4 · Déploiement et tests | **PASS** | API FastAPI, [exemple](#exemple-de-requête), Dockerfile, [tests nominal/422](tests/test_home.py). |
 | G5 · Monitoring | **PASS** | `/metrics`, seuil de 1 %, [anomalie contrôlée et réaction](results/evidence/monitoring_smoke.json). |
-| G6 · Décision finale | **PARTIEL** | [Conclusion d'ingénierie](docs/rapport.md#conclusion-dingénierie); nom et contributions du binôme à compléter. |
+| G6 · Décision finale | **PARTIEL** | [Conclusion d'ingénierie](docs/rapport.md); répartition détaillée des contributions à finaliser. |
 
 ## Reproductibilité
 
@@ -224,7 +224,7 @@ Le scénario G5 envoie volontairement cinq requêtes invalides; l'exécuter
 uniquement sur une instance locale de test, jamais contre un service utilisateur :
 
 ```powershell
-python -m scripts.monitoring_smoke --base-url http://127.0.0.1:8000 --output results/evidence/monitoring_smoke.json
+python -m scripts.monitoring_smoke --base-url http://127.0.0.1:8001 --output results/evidence/monitoring_smoke.json
 ```
 
 L'alerte se déclenche si le taux d'erreur du scénario dépasse 1 %. Action :
