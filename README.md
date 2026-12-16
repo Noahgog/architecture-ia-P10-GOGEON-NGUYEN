@@ -1,20 +1,50 @@
-# P10 - IA as a Service avec FastAPI
+# Brawlédiction — P10, IA as a Service avec FastAPI
 
-Base reproductible pour étudier le passage d'un modèle léger à une API
-d'inférence. Le cas d'usage actuel est la prédiction de la victoire de l'équipe
-1 dans un match classé de Brawl Stars.
+Projet final ESEO Architectures de l'IA · 2026–2027 · remise Moodle avant le
+10 janvier 2027 à 23h59. Ce dépôt étudie le compromis entre qualité
+prédictive, latence, débit, mémoire et simplicité d'un service de prédiction
+pour les matchs classés de Brawl Stars.
+
+## Équipe et contributions
+
+| Étudiant·e | Contribution |
+|---|---|
+| Noah Gogeon | Commits historiques sur l'interface et l'évolution du prototype Brawlédiction; détail de la contribution à confirmer par le binôme. |
+| Binôme | Nom/prénom et répartition de contribution à compléter par le binôme; ces informations ne sont pas présentes dans l'historique accessible du dépôt. |
+
+**Référence :** projet P10 — IA as a Service avec FastAPI. Pour la remise,
+transmettre le SHA exact de la branche soumise avec `git rev-parse HEAD`.
+
+## Cahier des charges
+
+- **Utilisateur :** joueur souhaitant comparer deux compositions pour un match
+  Ranked.
+- **Entrées :** mode, carte et trois brawlers par équipe.
+- **Sorties :** équipe prédite gagnante et score de confiance du modèle.
+- **Hors périmètre :** les scores Ranked des joueurs sont indicatifs et ne
+  participent pas à la prédiction; aucune garantie de résultat en jeu.
+- **Contraintes :** API locale FastAPI, CPU uniquement, données catégorielles,
+  prédiction reproductible à partir d'une révision de dataset épinglée.
+
+Les seuils KPI ci-dessous ont été formalisés le 16 décembre 2026, après une
+première campagne de mesures. Ils ne sont donc pas des objectifs préenregistrés :
+le gate G0 reste **PARTIEL** au regard du guide ESEO. Les prochaines campagnes
+devront conserver ces cibles ou justifier explicitement toute modification.
 
 ## Architecture
 
 ```mermaid
 flowchart LR
     C[Client / benchmark] --> A[FastAPI /predict]
-    A --> P[Validation + preprocessing]
-    P --> M[OneHotEncoder + Logistic Regression]
+    A --> P[Validation + encodage OneHot]
+    D[(CSV Ranked local)] -.-> M[Pipeline LogisticRegression entraîné]
+    P --> M
     M --> Q[Postprocessing]
     Q --> R[JSON response]
 ```
 
+Le [schéma logiciel et matériel](docs/architecture.md) précise les frontières
+de mesure, le CPU/RAM utilisés et les choix Edge/Cloud/FPGA.
 ## Démarrage rapide
 
 ```powershell
@@ -34,7 +64,7 @@ présentes et que le modèle peut être chargé.
 Les métriques cumulées du processus sont disponibles sur `GET /metrics` :
 
 - nombre de requêtes `/predict` ;
-- nombre d'erreurs de prédiction ;
+- nombre d'erreurs de prédiction, y compris les validations HTTP 422 ;
 - latence totale et moyenne du modèle ;
 - latences p50, p95 et p99 des 1 000 dernières prédictions réussies au maximum.
   Cette fenêtre bornée fournit une indication opérationnelle sans faire
@@ -75,6 +105,18 @@ les écarts entre les méthodes sur les mêmes exemples de test stratifiés. Le 
 de démarrage versionné est uniquement pédagogique ; ses métriques ne
 représentent pas la qualité du modèle sur des matchs réels.
 
+Comparer séparément qualité, temps d'entraînement, latence, débit, taille
+sérialisée et pic RSS de chaque variante (même split, cinq échauffements et
+200 prédictions unitaires chronométrées) :
+
+```powershell
+python -m scripts.compare_models --model logistic --data results/brawlstars_ranked_season56_20k.csv --test-size 0.2 --random-state 42
+python -m scripts.compare_models --model random_forest --data results/brawlstars_ranked_season56_20k.csv --test-size 0.2 --random-state 42
+```
+
+Le pickle sert uniquement à comparer la taille des pipelines; l'application
+réentraîne son modèle au démarrage et ne charge pas cet artefact.
+
 ## Exemple de requête
 
 ```powershell
@@ -84,6 +126,16 @@ Invoke-RestMethod `
   -ContentType "application/json" `
   -Body '{"instances":[{"mode":"brawlBall","map":"Sneaky Fields","team_1_brawlers":["shelly","colt","nita"],"team_2_brawlers":["el primo","poco","rosa"]}]}'
 ```
+
+Exemple de réponse observée sur l'échantillon Ranked mesuré (la latence varie
+selon la machine) :
+
+```json
+{"predictions":[{"label":1,"confidence":0.5389}],"model_latency_ms":2.12}
+```
+
+`label: 1` désigne l'équipe 1. La confiance n'est pas calibrée et ne constitue
+pas une probabilité garantie de victoire.
 
 Le formulaire répartit les 24 cartes de référence selon le mode sélectionné,
 affiche un portrait pour chaque brawler et demande le score Ranked de chaque
@@ -104,33 +156,79 @@ Vérifier d'abord que `/health/ready` répond, puis remplacer `1234` par le PID
 du processus Uvicorn local pour mesurer aussi les ressources du serveur. Sans
 `--server-pid`, les champs CPU/RSS du serveur restent vides. Pour mesurer la
 montée en charge, ajouter `--concurrency 4`; la valeur par défaut (`1`)
-conserve le benchmark séquentiel. Le script exclut une requête d'échauffement
-avant chaque série de mesures. Définir `BRAWL_DATA_PATH` vers le CSV préparé
-dans les deux terminaux (serveur et benchmark) pour que le modèle seul et
-l'API utilisent les mêmes données.
+conserve le benchmark séquentiel. Le script effectue cinq échauffements puis
+200 mesures par batch, et échantillonne le RSS de pointe toutes les 5 ms.
+Définir `BRAWL_DATA_PATH` vers le CSV préparé dans les deux terminaux (serveur
+et benchmark) pour que le modèle seul et l'API utilisent les mêmes données.
 
 Le script mesure :
 
 - latence modèle seul et latence HTTP bout-en-bout (p50, p95 et p99) ;
 - overhead du service ;
-- throughput ;
+- débit en requêtes HTTP/s et en instances (matchs) prédites/s ;
 - taux d'erreur ;
 - compteurs `/metrics` incluant aussi les erreurs de validation HTTP 422 sur
   `/predict` ;
 - CPU et mémoire résidente (RSS) du générateur de charge ;
-- CPU moyen et mémoire RSS observés sur le processus serveur lorsqu'un PID est
-  fourni. Le CPU est calculé pendant la série et le RSS est un instantané à la
-  fin.
+- CPU moyen, RSS final et RSS de pointe échantillonné du processus serveur
+  lorsqu'un PID est fourni. Le CPU de processus est normalisé à un cœur
+  logique; le RSS de pointe est une mesure par échantillonnage, pas une trace
+  matérielle continue.
 
-Les résultats sont écrits dans `results/benchmark_*.csv`. Le protocole exécuté,
-le tableau comparatif et la conclusion sont documentés dans `docs/rapport.md`.
-Le fichier JSON associé conserve aussi le PID du serveur (si fourni), la
-version de Python, les versions des dépendances principales et le nombre de
-CPU logiques pour faciliter la reproductibilité.
+La latence API est par requête HTTP, même lorsqu'elle contient plusieurs
+instances; le débit d'instances/s multiplie le débit de requêtes par la
+taille du batch pour éviter de confondre ces deux mesures.
+
+Les sorties brutes remises sont archivées dans [`results/evidence/`](results/evidence/).
+Le protocole exécuté, le tableau comparatif et la conclusion sont dans
+[`docs/rapport.md`](docs/rapport.md). Les fichiers JSON associés conservent
+la configuration, la version de Python, les dépendances et le matériel.
+
+## KPI et gates ESEO
+
+| KPI | Cible de pilotage* | Résultat observé | Statut | Preuve |
+|---|---:|---:|---|---|
+| Balanced accuracy sur split stratifié 80/20 | ≥ 55 % | Logistic 53,62 %; forêt 55,76 % | Non atteint par le modèle déployé; atteint par la variante | [Évaluation](results/evidence/evaluation_season56_20k.json), [logistic](results/evidence/model_comparison_logistic.json), [forêt](results/evidence/model_comparison_random_forest.json) |
+| Latence API p95, batch 1, concurrence 1 | ≤ 20 ms | 3,26–3,36 ms | Atteint | [Répétition 1](results/evidence/api_concurrency1_repeat1.csv), [répétition 2](results/evidence/api_concurrency1_repeat2.csv), [rapport](docs/rapport.md) |
+| Débit HTTP, batch 1, concurrence 1 | ≥ 200 req/s | 314,74–315,65 req/s; même débit en instances/s | Atteint | [Répétition 1](results/evidence/api_concurrency1_repeat1.csv), [répétition 2](results/evidence/api_concurrency1_repeat2.csv) |
+| Pic RSS du processus API, batch 1, concurrence 1 | ≤ 256 MiB | 183,53–183,58 MiB | Atteint | [Répétition 1](results/evidence/api_concurrency1_repeat1.csv), [répétition 2](results/evidence/api_concurrency1_repeat2.csv) |
+| Erreurs HTTP sur requêtes valides | ≤ 1 % | 0 % sur 200 requêtes par répétition | Atteint | CSV de benchmark et [scénario de monitoring](results/evidence/monitoring_smoke.json) |
+
+*Cibles formalisées le 16/12/2026 après la première campagne; elles ne sont
+pas présentées comme préenregistrées. Cette limite laisse G0 partiel.
+
+| Gate | Statut | Preuve principale |
+|---|---|---|
+| G0 · Cadrage et cibles | **PARTIEL** | Cahier des charges et KPI ci-dessus; cibles non datées avant la première campagne. |
+| G1 · Baseline | **PASS** | [Dataset versionné, split et métriques](docs/rapport.md#qualité-de-classification). |
+| G2 · Profiling | **PASS** | [Protocole, latence, débit, CPU et RSS de pointe](docs/rapport.md#latence-overhead-débit-et-erreurs). |
+| G3 · Variante et compromis | **PASS** | [Mesures logistique vs forêt](docs/rapport.md#comparaison-des-variantes). |
+| G4 · Déploiement et tests | **PASS** | API FastAPI, [exemple](#exemple-de-requête), Dockerfile, [tests nominal/422](tests/test_home.py). |
+| G5 · Monitoring | **PASS** | `/metrics`, seuil de 1 %, [anomalie contrôlée et réaction](results/evidence/monitoring_smoke.json). |
+| G6 · Décision finale | **PARTIEL** | [Conclusion d'ingénierie](docs/rapport.md#conclusion-dingénierie); nom et contributions du binôme à compléter. |
 
 ## Reproductibilité
 
-Les mesures doivent préciser la machine, le système, Python, les versions des dépendances, la taille de batch et le nombre de répétitions. Le script capture automatiquement une partie de ces informations dans `results/`.
+```powershell
+python -m unittest discover -s tests -v
+python -m compileall -q app scripts tests
+```
+
+Le dataset d'évaluation n'est pas versionné : le préparer avec la commande
+ci-dessus, qui épingle la révision Hugging Face. Les CSV/JSON de mesures et le
+script de préparation sont conservés dans le dépôt; la campagne est donc
+reproductible sans archiver le dataset téléchargé.
+
+Le scénario G5 envoie volontairement cinq requêtes invalides; l'exécuter
+uniquement sur une instance locale de test, jamais contre un service utilisateur :
+
+```powershell
+python -m scripts.monitoring_smoke --base-url http://127.0.0.1:8000 --output results/evidence/monitoring_smoke.json
+```
+
+L'alerte se déclenche si le taux d'erreur du scénario dépasse 1 %. Action :
+investiguer le schéma/payload client et suspendre un déploiement si le seuil
+persiste.
 
 ## Structure
 
@@ -142,19 +240,37 @@ app/
 scripts/
   benchmark.py     charge et comparaison modèle/API
   evaluate_model.py évaluation stratifiée hors ligne du modèle
+  compare_models.py comparaison qualité/latence/taille/mémoire
+  monitoring_smoke.py scénario d'anomalie contrôlée
   prepare_brawl_data.py prépare un échantillon Hugging Face
+  process_metrics.py échantillonnage du RSS de pointe
 data/
   brawlstars_ranked_sample.csv échantillon minimal de démarrage
+documents/
+  ArchIA_Guide_Projet_Final_ESEO.pdf guide pédagogique de référence
 docs/
-  architecture.md  schéma et choix
-  rapport.md       trame du rapport final
-results/           CSV générés localement
+  architecture.md  schémas logique et matériel
+  rapport.md       rapport expérimental et décision
+results/evidence/  mesures brutes, KPI et scénario de monitoring
 ```
 
 ## Limites de la base
 
 Le CSV versionné est un échantillon pédagogique minimal. Il doit être
 remplacé par un échantillon réel préparé avec `prepare_brawl_data.py` avant
-toute analyse de performance ou de qualité. Les valeurs de benchmark sont à
-produire sur votre machine ; elles ne doivent pas être inventées ni comparées
-entre machines différentes.
+toute analyse de performance ou de qualité. Les chiffres du rapport sont des
+mesures locales sur Apple Silicon, pas une promesse de SLA. L'échantillon
+provient des 20 000 premières entrées du flux et l'évaluation est un seul
+holdout; la généralisation à d'autres saisons reste à tester.
+
+Le guide complet est disponible dans
+[`documents/ArchIA_Guide_Projet_Final_ESEO.pdf`](documents/ArchIA_Guide_Projet_Final_ESEO.pdf).
+Il complète le [guide commun](documents/00_Guide_Commun_16_Projets.pdf) et le
+[sujet P10](<documents/P10_IA as a Service avec FastAPI.pdf>).
+Sources de données : [EliF77/brawlstars-ranked](https://huggingface.co/datasets/EliF77/brawlstars-ranked),
+carte déclarant la licence MIT à la révision utilisée. Les noms, marques,
+badges et portraits Brawl Stars restent la propriété de leurs ayants droit;
+les images externes sont créditées dans l'interface. **Aide IA :**
+Copilot a contribué à l'analyse des consignes, au code de mesure et à la
+rédaction; les scripts ont été exécutés localement et les limites des
+expériences sont explicitées.

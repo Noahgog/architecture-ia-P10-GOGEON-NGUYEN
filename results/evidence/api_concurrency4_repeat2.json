@@ -1,0 +1,22 @@
+{
+  "timestamp_utc": "20261216T144509Z",
+  "python": "3.9.6 (default, Oct 19 2026, 19:18:13) \n[Clang 21.0.0 (clang-2100.4.1.1)]",
+  "platform": "macOS-27.0.1-arm64-arm-64bit",
+  "processor": "arm",
+  "logical_cpu_count": 10,
+  "data_path": "/Users/noahgogeon/.copilot/repos/copilot-worktrees/architecture-ia-P10-GOGEON-NGUYEN/noahgog-improved-train/data/brawlstars_ranked_sample.csv",
+  "package_versions": {
+    "datasets": "3.2.0",
+    "fastapi": "0.115.6",
+    "numpy": "2.0.2",
+    "psutil": "6.1.1",
+    "requests": "2.32.3",
+    "scikit-learn": "1.6.1"
+  },
+  "url": "http://127.0.0.1:8003/predict",
+  "requests": 200,
+  "warmup_repetitions": 5,
+  "batch_sizes": "1,4,16",
+  "concurrency": 4,
+  "server_pid": 32327
+}

@@ -3,7 +3,7 @@ from __future__ import annotations
 import unittest
 from unittest.mock import Mock, patch
 
-from scripts.benchmark import SAMPLE, percentile, run_api
+from scripts.benchmark import WARMUP_REPETITIONS, SAMPLE, percentile, run_api
 
 
 class BenchmarkTests(unittest.TestCase):
@@ -14,7 +14,8 @@ class BenchmarkTests(unittest.TestCase):
 
     @patch(
         "scripts.benchmark.request_api",
-        side_effect=[(5.0, False), (12.0, False), (8.0, True)],
+        side_effect=[(5.0, False)] * WARMUP_REPETITIONS
+        + [(12.0, False), (8.0, True)],
     )
     @patch("scripts.benchmark.psutil.Process")
     def test_run_api_reports_process_resources(
@@ -34,6 +35,8 @@ class BenchmarkTests(unittest.TestCase):
             memory_rss_mb,
             server_cpu_percent,
             server_memory_rss_mb,
+            client_memory_peak_mb,
+            server_memory_peak_mb,
         ) = run_api(
             "http://example.test/predict",
             [SAMPLE],
@@ -49,9 +52,15 @@ class BenchmarkTests(unittest.TestCase):
         self.assertEqual(memory_rss_mb, 2.0)
         self.assertIsNone(server_cpu_percent)
         self.assertIsNone(server_memory_rss_mb)
+        self.assertEqual(client_memory_peak_mb, 2.0)
+        self.assertIsNone(server_memory_peak_mb)
         self.assertEqual(process.cpu_percent.call_count, 2)
+        self.assertEqual(_request_api.call_count, WARMUP_REPETITIONS + 2)
 
-    @patch("scripts.benchmark.request_api", side_effect=[(1.0, False), (2.0, False)])
+    @patch(
+        "scripts.benchmark.request_api",
+        side_effect=[(1.0, False)] * WARMUP_REPETITIONS + [(2.0, False)],
+    )
     @patch("scripts.benchmark.psutil.Process")
     def test_run_api_reports_server_resources_when_pid_is_supplied(
         self,
@@ -75,7 +84,8 @@ class BenchmarkTests(unittest.TestCase):
             server_pid=123,
         )
 
-        self.assertEqual(result[5:], (35.0, 4.0))
+        self.assertEqual(result[5:7], (35.0, 4.0))
+        self.assertEqual(result[7:], (1.0, 4.0))
         process_factory.assert_any_call(123)
 
     @patch("scripts.benchmark.request_api", return_value=(1.0, True))

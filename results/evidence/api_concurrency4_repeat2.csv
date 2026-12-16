@@ -1,0 +1,4 @@
+batch_size,requests,model_median_ms,model_p50_ms,model_p95_ms,model_p99_ms,api_median_ms,api_p50_ms,api_p95_ms,api_p99_ms,overhead_median_ms,throughput_req_s,throughput_instances_s,error_rate,concurrency,cpu_percent,memory_rss_mb,server_cpu_percent,server_memory_rss_mb,memory_peak_rss_mb,server_memory_peak_rss_mb
+1,200,1.001,1.001,1.2344,1.4093,11.1385,11.1385,13.7054,14.8231,10.1375,354.2974,354.2974,0.0,4,40.2,157.5312,78.6,183.7969,157.6875,183.7969
+4,200,0.9927,0.9927,1.0122,1.0599,10.0868,10.0868,12.4748,47.5744,9.0941,381.8741,1527.4965,0.0,4,40.0,157.625,89.9,183.7969,157.7969,183.7969
+16,200,1.0242,1.0242,1.0569,1.1091,10.7535,10.7535,13.1103,13.4837,9.7293,375.1748,6002.7974,0.0,4,40.6,157.7344,86.6,183.7969,157.8906,183.7969

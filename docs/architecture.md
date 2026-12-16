@@ -5,12 +5,35 @@ flowchart LR
     C[Client] -->|POST /predict| A[FastAPI]
     A --> V[Validation Pydantic]
     V --> P[One-hot encoding des catégories]
-    P --> M[Logistic Regression]
-    D[(CSV local)] -.->|entraînement au démarrage| M
+    P --> M[Pipeline : OneHotEncoder + LogisticRegression]
+    D[(CSV local)] -.->|entraînement à la readiness| M
     M --> Q[Postprocessing victoire + confiance]
     Q --> J[Réponse JSON]
     B[Benchmark] -.->|PID optionnel : CPU/RSS| A
 ```
+
+## Architecture matérielle et cible de déploiement
+
+```mermaid
+flowchart LR
+    U[Utilisateur / navigateur] -->|HTTP local| API[FastAPI + scikit-learn]
+    DATA[(CSV Ranked préparé)] -->|apprentissage initial| API
+    CPU[Apple M5<br/>10 cœurs logiques] --- API
+    RAM[RAM hôte : 16 GiB] --- API
+    BENCH[Client de benchmark CPU] -->|batch + concurrence contrôlée| API
+```
+
+- **Mesuré :** macOS 27.0.1, Apple M5, 10 CPU logiques, 16 GiB de RAM; API et
+  benchmark exécutés sur le même hôte via loopback.
+- **Calcul :** CPU uniquement, `float64`, modèle scikit-learn synchrone; aucun
+  GPU, CUDA, accélérateur ou FPGA n'est utilisé.
+- **Parallélisme :** les lots vectorisent les prédictions, et le benchmark
+  compare 1 et 4 requêtes HTTP simultanées. Le modèle n'active pas le
+  parallélisme interne (`n_jobs=1` pour la variante forêt).
+- **Cible :** prototype local, lançable aussi dans le conteneur Docker fourni.
+  Le conteneur n'a pas été mesuré; pour une cible edge, il faudrait reprofiler
+  sur le matériel et le budget RAM réellement retenus. Aucun Cloud payant ni
+  FPGA n'est requis pour ce service catégoriel.
 
 ## Baseline Brawl Stars
 
@@ -19,8 +42,8 @@ flowchart LR
 - service : un processus Uvicorn, endpoint synchrone `/predict` ;
 - données : lignes du dataset ranked Hugging Face avec mode, carte, six brawlers
   et résultat du set ;
-- protocole : mêmes entrées, mêmes tailles de batch, échauffement exclu et
-  répétitions identiques ;
+- protocole : mêmes entrées, mêmes tailles de batch, cinq échauffements puis
+  200 mesures, deux répétitions par configuration ;
 - mesures : médiane, p95, throughput, erreurs et overhead API ;
 - charge : exécution séquentielle par défaut, avec un niveau de concurrence
   configurable pour mesurer le throughput sous charge.
@@ -40,6 +63,9 @@ flowchart LR
   comptées. Les variations temporelles des compteurs permettent de calculer
   débit et taux d'erreur. Le benchmark capture les mêmes percentiles, les
   ressources client, et, avec `--server-pid`, le CPU et le RSS du processus API.
+- surveillance mémoire : `scripts/process_metrics.py` échantillonne le RSS de
+  pointe toutes les 5 ms pendant les mesures; ce maximum échantillonné peut
+  manquer un pic plus bref.
 
 ## Préparation des données
 
@@ -63,11 +89,12 @@ ROC-AUC et matrice de confusion. Utiliser un échantillon réel préparé avec
 `python -m scripts.prepare_brawl_data` : les scores sur le petit CSV
 pédagogique ne sont pas représentatifs.
 
-## Variantes à tester
+## Variantes comparées
 
-Comparer la requête unitaire avec des batchs de 4 et 16, puis répéter la mesure
-avec `--concurrency 4`. Le throughput est calculé sur le temps réel écoulé du
-benchmark, et non sur la somme des latences individuelles. L'évaluation
-compare déjà la régression logistique à une forêt aléatoire sur le même split ;
-ses résultats ne sont interprétables qu'avec un échantillon réel suffisamment
-grand, préparé avec `scripts/prepare_brawl_data.py`.
+Le benchmark compare les batches 1, 4 et 16, ainsi que les concurrences 1 et 4.
+Le throughput est calculé sur le temps réel écoulé, et non sur la somme des
+latences individuelles; les résultats distinguent les requêtes HTTP/s des
+instances prédites/s afin de rendre les batchs comparables.
+`scripts/compare_models.py` compare Logistic
+Regression et Random Forest sur le même split stratifié, avec qualité,
+entraînement, latence, taille sérialisée et pic RSS du processus.

@@ -1,0 +1,10 @@
+{
+  "scenario": "Five intentionally malformed prediction requests",
+  "http_status": 422,
+  "request_delta": 5,
+  "error_delta": 5,
+  "error_rate": 1.0,
+  "error_rate_limit": 0.01,
+  "alert_triggered": true,
+  "recommended_action": "Investigate the client payload/schema and pause rollout if the error rate remains above the limit."
+}

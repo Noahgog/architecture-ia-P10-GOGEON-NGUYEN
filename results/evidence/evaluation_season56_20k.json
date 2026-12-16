@@ -1,0 +1,91 @@
+{
+  "data_path": "results/brawlstars_ranked_season56_20k.csv",
+  "random_state": 42,
+  "test_size": 0.2,
+  "train_samples": 15900,
+  "test_samples": 3975,
+  "class_counts": {
+    "0": 9837,
+    "1": 10038
+  },
+  "metrics": {
+    "accuracy": 0.5361006289308176,
+    "balanced_accuracy": 0.5361758355495152,
+    "precision": 0.5418367346938775,
+    "recall": 0.5288844621513944,
+    "f1": 0.5352822580645161,
+    "roc_auc": 0.5672460134044403,
+    "confusion_matrix": [
+      [
+        1069,
+        898
+      ],
+      [
+        946,
+        1062
+      ]
+    ]
+  },
+  "random_forest": {
+    "configuration": {
+      "n_estimators": 200,
+      "class_weight": "balanced_subsample",
+      "random_state": 42
+    },
+    "metrics": {
+      "accuracy": 0.5577358490566038,
+      "balanced_accuracy": 0.5576420803820812,
+      "precision": 0.5616979269496545,
+      "recall": 0.5667330677290837,
+      "f1": 0.5642042637580565,
+      "roc_auc": 0.5688629569166141,
+      "confusion_matrix": [
+        [
+          1079,
+          888
+        ],
+        [
+          870,
+          1138
+        ]
+      ]
+    }
+  },
+  "random_forest_minus_logistic_regression": {
+    "accuracy": 0.021635220125786225,
+    "balanced_accuracy": 0.021466244832565984,
+    "precision": 0.019861192255776983,
+    "recall": 0.03784860557768932,
+    "f1": 0.02892200569354042,
+    "roc_auc": 0.0016169435121738962
+  },
+  "majority_baseline": {
+    "rule": "Always predict the most frequent result in the training split.",
+    "metrics": {
+      "accuracy": 0.5051572327044025,
+      "balanced_accuracy": 0.5,
+      "precision": 0.5051572327044025,
+      "recall": 1.0,
+      "f1": 0.6712351663045295,
+      "roc_auc": 0.5,
+      "confusion_matrix": [
+        [
+          0,
+          1967
+        ],
+        [
+          0,
+          2008
+        ]
+      ]
+    }
+  },
+  "model_minus_majority_baseline": {
+    "accuracy": 0.030943396226415065,
+    "balanced_accuracy": 0.0361758355495152,
+    "precision": 0.036679501989475005,
+    "recall": -0.4711155378486056,
+    "f1": -0.13595290824001338,
+    "roc_auc": 0.06724601340444025
+  }
+}
