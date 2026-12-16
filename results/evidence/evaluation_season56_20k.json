@@ -2,27 +2,27 @@
   "data_path": "results/brawlstars_ranked_season56_20k.csv",
   "random_state": 42,
   "test_size": 0.2,
-  "train_samples": 15900,
-  "test_samples": 3975,
+  "train_samples": 15890,
+  "test_samples": 3973,
   "class_counts": {
-    "0": 9837,
-    "1": 10038
+    "0": 9800,
+    "1": 10063
   },
   "metrics": {
-    "accuracy": 0.5361006289308176,
-    "balanced_accuracy": 0.5361758355495152,
-    "precision": 0.5418367346938775,
-    "recall": 0.5288844621513944,
-    "f1": 0.5352822580645161,
-    "roc_auc": 0.5672460134044403,
+    "accuracy": 0.5721117543418072,
+    "balanced_accuracy": 0.5722908239301683,
+    "precision": 0.5807950438822922,
+    "recall": 0.5588673621460507,
+    "f1": 0.569620253164557,
+    "roc_auc": 0.5971681519105407,
     "confusion_matrix": [
       [
-        1069,
-        898
+        1148,
+        812
       ],
       [
-        946,
-        1062
+        888,
+        1125
       ]
     ]
   },
@@ -33,59 +33,59 @@
       "random_state": 42
     },
     "metrics": {
-      "accuracy": 0.5577358490566038,
-      "balanced_accuracy": 0.5576420803820812,
-      "precision": 0.5616979269496545,
-      "recall": 0.5667330677290837,
-      "f1": 0.5642042637580565,
-      "roc_auc": 0.5688629569166141,
+      "accuracy": 0.567581172917191,
+      "balanced_accuracy": 0.567584805904478,
+      "precision": 0.5741578682755153,
+      "recall": 0.5673124689518132,
+      "f1": 0.5707146426786607,
+      "roc_auc": 0.58070805073147,
       "confusion_matrix": [
         [
-          1079,
-          888
+          1113,
+          847
         ],
         [
-          870,
-          1138
+          871,
+          1142
         ]
       ]
     }
   },
   "random_forest_minus_logistic_regression": {
-    "accuracy": 0.021635220125786225,
-    "balanced_accuracy": 0.021466244832565984,
-    "precision": 0.019861192255776983,
-    "recall": 0.03784860557768932,
-    "f1": 0.02892200569354042,
-    "roc_auc": 0.0016169435121738962
+    "accuracy": -0.0045305814246161535,
+    "balanced_accuracy": -0.004706018025690262,
+    "precision": -0.006637175606776902,
+    "recall": 0.008445106805762492,
+    "f1": 0.0010943895141036775,
+    "roc_auc": -0.016460101179070707
   },
   "majority_baseline": {
     "rule": "Always predict the most frequent result in the training split.",
     "metrics": {
-      "accuracy": 0.5051572327044025,
+      "accuracy": 0.5066700226529072,
       "balanced_accuracy": 0.5,
-      "precision": 0.5051572327044025,
+      "precision": 0.5066700226529072,
       "recall": 1.0,
-      "f1": 0.6712351663045295,
+      "f1": 0.6725693284330103,
       "roc_auc": 0.5,
       "confusion_matrix": [
         [
           0,
-          1967
+          1960
         ],
         [
           0,
-          2008
+          2013
         ]
       ]
     }
   },
   "model_minus_majority_baseline": {
-    "accuracy": 0.030943396226415065,
-    "balanced_accuracy": 0.0361758355495152,
-    "precision": 0.036679501989475005,
-    "recall": -0.4711155378486056,
-    "f1": -0.13595290824001338,
-    "roc_auc": 0.06724601340444025
+    "accuracy": 0.0654417316889,
+    "balanced_accuracy": 0.07229082393016828,
+    "precision": 0.07412502122938502,
+    "recall": -0.4411326378539493,
+    "f1": -0.10294907526845332,
+    "roc_auc": 0.09716815191054073
   }
 }

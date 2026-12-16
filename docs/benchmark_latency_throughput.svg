@@ -1,9 +1,9 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 560" role="img" aria-labelledby="title description">
   <title id="title">Débit HTTP et latence p50</title>
-  <desc id="description">Deux répétitions donnent 315 requêtes/s en séquentiel et 354 à 407 requêtes/s sous concurrence quatre. Le p50 API va d'environ 3,1 ms à 10–11 ms.</desc>
+  <desc id="description">Moyennes de deux répétitions pour les batches 1, 4 et 16. La concurrence quatre atteint environ 687 à 754 requêtes/s avec un p50 de 5,3 à 5,7 ms.</desc>
   <rect width="900" height="560" fill="#10131d"/>
-  <text x="450" y="34" fill="#f5f6fa" font-family="system-ui, sans-serif" font-size="21" font-weight="700" text-anchor="middle">Débit plus élevé sous concurrence, avec une latence supérieure</text>
-  <text x="450" y="58" fill="#b7bfd3" font-family="system-ui, sans-serif" font-size="14" text-anchor="middle">Moyenne de deux exécutions réchauffées; batch 1, 4 ou 16</text>
+  <text x="450" y="34" fill="#f5f6fa" font-family="system-ui, sans-serif" font-size="21" font-weight="700" text-anchor="middle">La concurrence augmente le débit et la latence médiane</text>
+  <text x="450" y="58" fill="#b7bfd3" font-family="system-ui, sans-serif" font-size="14" text-anchor="middle">Moyenne de deux exécutions; batches 1, 4 et 16</text>
 
   <g stroke="#343b50" stroke-width="1">
     <line x1="100" y1="450" x2="800" y2="450"/>
@@ -21,39 +21,39 @@
   </g>
   <g fill="#c6ccda" font-family="system-ui, sans-serif" font-size="12">
     <text x="84" y="454" text-anchor="end">0</text>
-    <text x="84" y="401" text-anchor="end">2</text>
-    <text x="84" y="348" text-anchor="end">4</text>
-    <text x="84" y="295" text-anchor="end">6</text>
-    <text x="84" y="242" text-anchor="end">8</text>
-    <text x="84" y="189" text-anchor="end">10</text>
-    <text x="84" y="136" text-anchor="end">12</text>
-    <text x="84" y="84" text-anchor="end">14</text>
-    <text x="100" y="470" text-anchor="middle">180</text>
-    <text x="275" y="470" text-anchor="middle">240</text>
-    <text x="450" y="470" text-anchor="middle">300</text>
-    <text x="625" y="470" text-anchor="middle">360</text>
-    <text x="800" y="470" text-anchor="middle">420</text>
+    <text x="84" y="401" text-anchor="end">1</text>
+    <text x="84" y="348" text-anchor="end">2</text>
+    <text x="84" y="295" text-anchor="end">3</text>
+    <text x="84" y="242" text-anchor="end">4</text>
+    <text x="84" y="189" text-anchor="end">5</text>
+    <text x="84" y="136" text-anchor="end">6</text>
+    <text x="84" y="84" text-anchor="end">7</text>
+    <text x="100" y="470" text-anchor="middle">0</text>
+    <text x="275" y="470" text-anchor="middle">200</text>
+    <text x="450" y="470" text-anchor="middle">400</text>
+    <text x="625" y="470" text-anchor="middle">600</text>
+    <text x="800" y="470" text-anchor="middle">800</text>
   </g>
   <text x="450" y="510" fill="#f5f6fa" font-family="system-ui, sans-serif" font-size="14" text-anchor="middle">Throughput (requêtes HTTP/s)</text>
   <text x="25" y="265" fill="#f5f6fa" font-family="system-ui, sans-serif" font-size="14" text-anchor="middle" transform="rotate(-90 25 265)">Latence p50 API (ms)</text>
 
   <g fill="#8b7bff">
-    <circle cx="494.3" cy="368.1" r="7"/>
-    <circle cx="495.0" cy="367.8" r="7"/>
-    <circle cx="465.3" cy="365.0" r="7"/>
+    <circle cx="483.5" cy="321.1" r="7"/>
+    <circle cx="483.4" cy="321.2" r="7"/>
+    <circle cx="471.0" cy="316.4" r="7"/>
   </g>
   <g fill="#ffb454">
-    <circle cx="662.3" cy="165.5" r="7"/>
-    <circle cx="725.3" cy="184.8" r="7"/>
-    <circle cx="655.0" cy="161.5" r="7"/>
+    <circle cx="720.1" cy="148.4" r="7"/>
+    <circle cx="751.2" cy="158.6" r="7"/>
+    <circle cx="742.5" cy="170.0" r="7"/>
   </g>
   <g fill="#e5e8f0" font-family="system-ui, sans-serif" font-size="12">
-    <text x="504" y="356">C=1, batch 1</text>
-    <text x="504" y="376">C=1, batch 4</text>
-    <text x="456" y="348" text-anchor="end">C=1, batch 16</text>
-    <text x="650" y="153" text-anchor="end">C=4, batch 1</text>
-    <text x="735" y="181">C=4, batch 4</text>
-    <text x="646" y="177" text-anchor="end">C=4, batch 16</text>
+    <text x="495" y="309">C=1, batch 1</text>
+    <text x="495" y="331">C=1, batch 4</text>
+    <text x="460" y="301" text-anchor="end">C=1, batch 16</text>
+    <text x="710" y="137" text-anchor="end">C=4, batch 1</text>
+    <text x="761" y="153">C=4, batch 4</text>
+    <text x="733" y="187" text-anchor="end">C=4, batch 16</text>
   </g>
   <g font-family="system-ui, sans-serif" font-size="12">
     <circle cx="320" cy="535" r="6" fill="#8b7bff"/>

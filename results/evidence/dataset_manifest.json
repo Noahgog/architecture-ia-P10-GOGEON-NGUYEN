@@ -1,0 +1,18 @@
+{
+  "dataset": "EliF77/brawlstars-ranked",
+  "configuration": "season56",
+  "revision": "413456f142b8e9a14d96da65ab9e51a0e25ea922",
+  "streaming": true,
+  "sample_limit": 20000,
+  "shuffle_buffer_size": 10000,
+  "seed": 42,
+  "source_rows_read": 20000,
+  "valid_rows_written": 19863,
+  "invalid_rows_skipped": 137,
+  "label_counts": {
+    "0": 9800,
+    "1": 10063
+  },
+  "output_sha256": "5c6b0fd078b1d13250eda1d6ccd763c504dcc97255903b7efc29b91176073291",
+  "datasets_version": "3.2.0"
+}

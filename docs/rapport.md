@@ -4,9 +4,17 @@
 
 **Dépôt public GitHub :** https://github.com/Noahgog/architecture-ia-P10-GOGEON-NGUYEN
 
+Les commits disponibles attribuent à Noah le développement de l'interface, de
+l'API, du modèle et des livrables. La contribution individuelle d'Enzo n'est
+pas attribuable à partir de cet historique; le binôme doit la préciser avant
+la remise plutôt que de l'inventer.
+
 ## 01. Produit
 
-Brawlédiction prédit l'équipe gagnante d'un set Ranked à partir du mode, de la carte et des six brawlers. Le client envoie une requête `POST /predict`, FastAPI valide les données, le pipeline encode les catégories, puis la régression logistique renvoie l'équipe prédite, sa confiance et la latence.
+Brawlédiction prédit l'équipe gagnante d'un set Ranked à partir du mode, de la
+carte et des six brawlers. Le client envoie `POST /predict`, FastAPI valide les
+données, le pipeline encode les catégories, puis la régression logistique
+renvoie l'équipe prédite, sa confiance et la latence.
 
 Les scores Ranked affichés sont indicatifs et n'alimentent pas le modèle.
 
@@ -17,12 +25,15 @@ Les scores Ranked affichés sont indicatifs et n'alimentent pas le modèle.
 ## 02. Données et reproductibilité
 
 - Dataset : EliF77/brawlstars-ranked, configuration `season56`
-- Révision : `413456f142b8e9a14d96da65ab9e51a0e25ea922`
-- 20 000 premières entrées examinées
-- 19 875 lignes valides, 6 modes, 24 cartes, 108 brawlers
-- 9 837 défaites et 10 038 victoires
+- Révision immuable : `413456f142b8e9a14d96da65ab9e51a0e25ea922`
+- Échantillon de 20 000 entrées consommées après un mélange en streaming,
+  tampon de 10 000 et seed 42; ce n'est pas un tirage global aléatoire.
+- 19 863 lignes valides, 137 lignes ignorées; 6 modes, 24 cartes et
+  108 brawlers
+- 9 800 défaites et 10 063 victoires
 - Séparation stratifiée 80/20, `random_state=42`
-- 15 900 lignes d'entraînement et 3 975 lignes de test
+- 15 890 lignes d'entraînement et 3 973 lignes de test
+- Paramètres et empreinte SHA-256 du CSV : [manifeste](../results/evidence/dataset_manifest.json)
 
 ## 03. Environnement
 
@@ -31,78 +42,126 @@ Les scores Ranked affichés sont indicatifs et n'alimentent pas le modèle.
 - FastAPI 0.115.6, scikit-learn 1.6.1, NumPy 2.0.2
 - Datasets 3.2.0, Requests 2.32.3, psutil 6.1.1
 - CPU uniquement, float64, aucun GPU/CUDA/FPGA
-- Mesures sur loopback, hors conteneur
+- Mesures sur loopback, hors conteneur; Docker n'est pas requis pour le
+  scénario mesuré
 
-## 04. Baseline
+## 04. Baseline et qualité
 
 | Modèle | Accuracy | Balanced accuracy | Précision | Rappel | F1 | ROC-AUC |
 |---|---:|---:|---:|---:|---:|---:|
-| Régression logistique | 53,61 % | 53,62 % | 54,18 % | 52,89 % | 53,53 % | 56,72 % |
-| Forêt aléatoire | 55,77 % | 55,76 % | 56,17 % | 56,67 % | 56,42 % | 56,89 % |
-| Baseline majoritaire | 50,52 % | 50,00 % | 50,52 % | 100 % | 67,12 % | 50,00 % |
+| Régression logistique déployée | 57,21 % | 57,23 % | 58,08 % | 55,89 % | 56,96 % | 59,72 % |
+| Forêt aléatoire | 56,76 % | 56,76 % | 57,42 % | 56,73 % | 57,07 % | 58,07 % |
+| Baseline majoritaire | 50,67 % | 50,00 % | 50,67 % | 100,00 % | 67,26 % | 50,00 % |
 
-La baseline prédite toujours la classe majoritaire du jeu d'entraînement.
+La baseline prédit toujours la classe majoritaire de l'entraînement. Sur ce
+holdout, la régression dépasse de 7,23 points la balanced accuracy majoritaire
+et atteint la cible de 55 %. La forêt n'améliore pas la qualité globale.
 
 ## 05. Comparaison des variantes
 
 | Variante | Entraînement | Inférence p50/p95 | Débit | Pickle | Pic RSS |
 |---|---:|---:|---:|---:|---:|
-| Logistic Regression | 0,0649 s | 1,6327 / 1,7593 ms | 603,55 préd./s | 12 995 octets | 175,61 MiB |
-| Random Forest ×200 | 9,8388 s | 8,5391 / 8,7302 ms | 117,12 préd./s | 211 478 873 octets | 602,58 MiB |
+| Régression logistique | 0,0353 s | 0,8425 / 0,9850 ms | 1 147,72 préd./s | 12 995 octets | 178,38 MiB |
+| Forêt aléatoire ×200 | 5,0625 s | 5,1160 / 5,3507 ms | 200,95 préd./s | 211 557 910 octets | 606,06 MiB |
 
-Les deux pipelines utilisent 678 caractéristiques après one-hot encoding. La régression utilise `C=1`, `class_weight=balanced` et `max_iter=500`. La forêt utilise 200 arbres, `class_weight=balanced_subsample` et `n_jobs=1`.
+Les deux pipelines utilisent 678 caractéristiques après one-hot encoding. La
+régression utilise `C=1`, `class_weight=balanced` et `max_iter=500`. La forêt
+utilise 200 arbres, `class_weight=balanced_subsample` et `n_jobs=1`. La forêt
+a un p50 d'inférence environ 6,1 fois plus élevé et son artefact sérialisé est
+environ 16 300 fois plus volumineux.
 
-**Décision :** conserver la régression logistique.
+**Décision :** conserver la régression logistique, qui gagne aussi 0,47 point
+de balanced accuracy sur ce split.
 
 ## 06. Benchmark API
 
-Chaque série comprend cinq échauffements et 200 mesures par batch, répétée deux fois. Les batches sont 1, 4 et 16, avec concurrence 1 puis 4.
+Chaque configuration comporte cinq échauffements et 200 requêtes mesurées;
+deux répétitions ont été exécutées pour les batches 1, 4 et 16, avec
+concurrence 1 puis 4. Les plages indiquent le minimum et le maximum des deux
+répétitions.
 
-| Concurrence | Batch | API p50/p95/p99 | Requêtes/s | Instances/s | RSS serveur |
+| Concurrence | Batch | API p50 / p95 / p99 | Requêtes/s | Instances/s | Pic RSS serveur |
 |---:|---:|---:|---:|---:|---:|
-| 1 | 1 | 3,10 / 3,26–3,36 / 3,42–3,63 ms | 315 | 315 | 183,5–183,6 MiB |
-| 1 | 16 | 3,21 / 3,32–3,35 / 3,37–3,85 ms | 305 | 4 878–4 890 | 183,6 MiB |
-| 4 | 1 | 10,39–11,14 / 12,29–13,71 / 12,97–14,82 ms | 354–391 | 354–391 | 183,8 MiB |
-| 4 | 16 | 10,75–11,08 / 13,03–13,11 / 13,48–14,25 ms | 365–375 | 5 837–6 003 | 183,8 MiB |
+| 1 | 1 | 1,691–3,185 / 1,885–3,573 / 2,052–4,122 ms | 304,7–572,0 | 304,7–572,0 | 162,0–183,6 MiB |
+| 1 | 4 | 1,690–3,181 / 1,934–3,502 / 2,033–3,648 ms | 305,1–571,3 | 1 220,3–2 285,3 | 162,0–183,7 MiB |
+| 1 | 16 | 1,752–3,305 / 1,964–3,611 / 2,100–3,914 ms | 294,1–553,8 | 4 705,8–8 860,8 | 162,0–183,7 MiB |
+| 4 | 1 | 5,567–5,847 / 7,001–7,101 / 7,557–7,713 ms | 686,7–730,5 | 686,7–730,5 | 162,2–162,2 MiB |
+| 4 | 4 | 5,411–5,614 / 6,511–6,771 / 6,812–7,244 ms | 733,7–754,9 | 2 934,6–3 019,4 | 162,2–162,3 MiB |
+| 4 | 16 | 5,103–5,494 / 6,895–6,995 / 7,669–18,524 ms | 706,9–761,6 | 11 310,1–12 185,5 | 162,2–163,6 MiB |
 
 ![Benchmark API](benchmark_latency_throughput.svg)
 
+La concurrence augmente le débit, mais aussi la latence médiane et l'usage
+CPU; celui-ci atteint 94,6–96,7 % à concurrence 4, batch 16. Le p99 maximal
+de 18,524 ms apparaît en C4/B16; le KPI p95 C1/B1 ne couvre pas cette
+configuration, qui reste donc à surveiller sous charge.
+
 ## 07. KPI et gates
 
-| KPI | Cible | Résultat | Statut |
+| KPI | Cible de pilotage* | Résultat | Statut |
 |---|---:|---:|---|
-| Balanced accuracy déployée | ≥ 55 % | 53,62 % | NON ATTEINT |
-| Latence API p95, C1/B1 | ≤ 20 ms | 3,26–3,36 ms | PASS |
-| Débit HTTP, C1/B1 | ≥ 200 req/s | 314,74–315,65 req/s | PASS |
-| Pic RSS serveur | ≤ 256 MiB | 183,53–183,58 MiB | PASS |
-| Erreurs HTTP valides | ≤ 1 % | 0 % | PASS |
+| Balanced accuracy du modèle déployé | ≥ 55 % | 57,23 % | PASS |
+| Latence API p95, C1/B1 | ≤ 20 ms | 1,88–3,57 ms | PASS |
+| Débit HTTP, C1/B1 | ≥ 200 req/s | 304,67–572,02 req/s | PASS |
+| Pic RSS serveur, C1/B1 | ≤ 256 MiB | 161,98–183,64 MiB | PASS |
+| Erreurs HTTP sur requêtes valides | ≤ 1 % | 0 % sur 200 requêtes par répétition | PASS |
 
-- G0 Cadrage : **PARTIEL**, les cibles ont été formalisées après une campagne exploratoire.
+*Cibles formalisées après la première campagne exploratoire; elles ne sont
+pas présentées comme préenregistrées.
+
+- G0 Cadrage : **PARTIEL**, les cibles ont été formalisées après une campagne.
 - G1 Baseline : **PASS**
 - G2 Profiling : **PASS**
 - G3 Variante : **PASS**
 - G4 Déploiement/tests : **PASS**
 - G5 Monitoring : **PASS**
-- G6 Décision finale : **PARTIEL**, la décision existe mais les contributions individuelles doivent être finalisées.
+- G6 Décision finale : **PASS**, comparaison, KPI et choix d'architecture
+  sont consignés.
 
 ## 08. Monitoring et reproductibilité
 
 - `/health` : processus vivant
 - `/health/ready` : données et modèle chargés
 - `/metrics` : compteurs, erreurs HTTP 422 et latences p50/p95/p99
-- Scénario contrôlé : cinq requêtes invalides, taux d'erreur 100 %, alerte déclenchée
+- Scénario contrôlé : cinq requêtes invalides, taux d'erreur 100 %, alerte
+  déclenchée; [preuve](../results/evidence/monitoring_smoke.json)
+
+Préparer exactement le jeu évalué :
+
+```bash
+python -m scripts.prepare_brawl_data --limit 20000 \
+  --shuffle-buffer-size 10000 --seed 42 \
+  --revision 413456f142b8e9a14d96da65ab9e51a0e25ea922 \
+  --output results/brawlstars_ranked_season56_20k.csv \
+  --metadata-output results/evidence/dataset_manifest.json
+```
+
+Puis lancer les vérifications et l'application :
 
 ```bash
 python -m unittest discover -s tests -v
-python -m compileall -q app scripts tests
+python -m compileall -q app src scripts tests
 BRAWL_DATA_PATH=results/brawlstars_ranked_season56_20k.csv \
   uvicorn app.main:app --host 127.0.0.1 --port 8001
 ```
 
+Le Dockerfile est fourni, mais le benchmark documenté est réalisé hors
+conteneur; aucune installation de Docker n'est nécessaire pour le reproduire.
+
 ## 09. Conclusion
 
-Le goulot principal est le traitement HTTP et l'ordonnancement sous concurrence. La forêt gagne 2,16 points d'accuracy sur ce split, mais son p50 est environ 5,2 fois plus lent et son pic RSS environ 3,4 fois plus élevé.
+La régression logistique atteint la cible de qualité sur le holdout et offre
+un coût d'inférence, de mémoire et de sérialisation nettement inférieur à la
+forêt. Le batching améliore le nombre d'instances traitées par seconde; sous
+concurrence, le CPU devient le facteur limitant et le p99 se rapproche du
+seuil opérationnel.
 
-**Conclusion :** conserver la régression logistique pour son meilleur compromis qualité, latence, mémoire et simplicité.
+**Conclusion :** conserver la régression logistique, les entrées mode/carte/
+brawlers et l'API FastAPI CPU. C'est le meilleur compromis mesuré pour ce
+prototype et ce jeu de données.
 
-**Limites :** 20 000 premières entrées du flux, pas un tirage global aléatoire ; un seul holdout sur une saison ; deux répétitions locales seulement ; mesures hors conteneur ; dérive du modèle non calculée.
+**Limites :** échantillon de 20 000 éléments obtenu par mélange borné, et non
+tirage global; un seul holdout sur une saison; deux répétitions locales
+seulement; mesures hors conteneur sur Apple M5; dérive du modèle non calculée.
+La contribution individuelle d'Enzo doit aussi être précisée par le binôme
+avant la remise.

@@ -25,36 +25,36 @@
   "data_path": "results/brawlstars_ranked_season56_20k.csv",
   "random_state": 42,
   "test_size": 0.2,
-  "train_samples": 15900,
-  "test_samples": 3975,
-  "fit_seconds": 9.8388,
+  "train_samples": 15890,
+  "test_samples": 3973,
+  "fit_seconds": 5.0625,
   "quality": {
-    "accuracy": 0.5577358490566038,
-    "balanced_accuracy": 0.5576420803820812,
-    "precision": 0.5616979269496545,
-    "recall": 0.5667330677290837,
-    "f1": 0.5642042637580565,
-    "roc_auc": 0.5688629569166141,
+    "accuracy": 0.567581172917191,
+    "balanced_accuracy": 0.567584805904478,
+    "precision": 0.5741578682755153,
+    "recall": 0.5673124689518132,
+    "f1": 0.5707146426786607,
+    "roc_auc": 0.58070805073147,
     "confusion_matrix": [
       [
-        1079,
-        888
+        1113,
+        847
       ],
       [
-        870,
-        1138
+        871,
+        1142
       ]
     ]
   },
   "single_match_inference": {
     "warmup_repetitions": 5,
     "timed_repetitions": 200,
-    "p50_ms": 8.5391,
-    "p95_ms": 8.7302,
-    "throughput_predictions_per_second": 117.12
+    "p50_ms": 5.116,
+    "p95_ms": 5.3507,
+    "throughput_predictions_per_second": 200.95
   },
-  "serialized_pickle_size_bytes": 211478873,
-  "process_peak_rss_mib": 602.58,
+  "serialized_pickle_size_bytes": 211557910,
+  "process_peak_rss_mib": 606.06,
   "memory_measurement": "Process RSS sampled every 5 ms from training through serialization; includes Python, libraries, and loaded dataset.",
   "python": "3.9.6",
   "platform": "macOS-27.0.1-arm64-arm-64bit"

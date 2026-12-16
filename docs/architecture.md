@@ -71,14 +71,19 @@ flowchart LR
 
 ```bash
 python -m scripts.prepare_brawl_data --limit 20000 \
-  --output results/brawlstars_ranked_season56_20k.csv
+  --shuffle-buffer-size 10000 --seed 42 \
+  --output results/brawlstars_ranked_season56_20k.csv \
+  --metadata-output results/evidence/dataset_manifest.json
 ```
 
 Cette commande télécharge un échantillon du split `season56` à la révision
-épinglée par défaut et produit le CSV consommé par le modèle, en conservant
-les six choix de brawlers et en déduisant le vainqueur du résultat du set.
-Le paramètre `--revision` permet de choisir une autre version immuable du
-dataset.
+épinglée par défaut après un mélange en streaming à tampon borné et produit le
+CSV consommé par le modèle, en conservant les six choix de brawlers et en
+déduisant le vainqueur du résultat du set. Le seed et la taille du tampon sont
+configurables; ce mélange ne constitue pas un tirage global aléatoire du
+dataset. Le manifeste enregistre la révision, les paramètres, les comptes de
+lignes/classes et l'empreinte SHA-256 du CSV. Le paramètre `--revision` permet
+de choisir une autre version immuable du dataset.
 
 ## Évaluation du modèle
 

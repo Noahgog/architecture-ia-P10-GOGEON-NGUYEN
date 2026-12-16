@@ -11,8 +11,8 @@ pour les matchs classés de Brawl Stars.
 
 | Étudiant·e | Contribution |
 |---|---|
-| Noah Gogeon | Interface, modèle, API et livrables du projet P10 à l'ESEO. |
-| Enzo Nguyen | Coéquipier du projet P10, API as a Service à l'ESEO. |
+| Noah Gogeon | Développement de l'interface, de l'API et du modèle; préparation des évaluations et livrables, d'après l'historique disponible du dépôt. |
+| Enzo Nguyen | Coéquipier du projet; contribution individuelle à préciser par le binôme, car elle n'est pas attribuable à partir de l'historique Git disponible. |
 
 **Référence :** projet P10 — IA as a Service avec FastAPI. Pour la remise,
 transmettre le SHA exact de la branche soumise avec `git rev-parse HEAD`.
@@ -82,14 +82,22 @@ lancer :
 ```powershell
 python -m scripts.prepare_brawl_data `
   --limit 20000 `
+  --shuffle-buffer-size 10000 `
+  --seed 42 `
   --output results/brawlstars_ranked_season56_20k.csv `
-  --revision 413456f142b8e9a14d96da65ab9e51a0e25ea922
+  --revision 413456f142b8e9a14d96da65ab9e51a0e25ea922 `
+  --metadata-output results/evidence/dataset_manifest.json
 ```
 
 La révision par défaut du dataset est épinglée et peut être remplacée avec
 `--revision`. Le CSV est généré sous `results/` pour ne pas écraser
-l'échantillon pédagogique versionné. `BRAWL_DATA_PATH` permet de sélectionner
-ce fichier pour l'API ou le benchmark.
+l'échantillon pédagogique versionné. L'échantillon est lu en streaming après
+un mélange borné et reproductible (`buffer_size=10000`, `seed=42`); ce n'est
+pas un tirage aléatoire global de tout le dataset. Le manifeste enregistre les
+paramètres, les classes, les lignes retenues et le SHA-256 du CSV.
+`BRAWL_DATA_PATH` permet de sélectionner ce fichier pour l'API ou le benchmark.
+Le manifeste de l'évaluation livrée est disponible dans
+[`results/evidence/dataset_manifest.json`](results/evidence/dataset_manifest.json).
 
 ## Évaluer la qualité du modèle
 
@@ -133,7 +141,7 @@ Exemple de réponse observée sur l'échantillon Ranked mesuré (la latence vari
 selon la machine) :
 
 ```json
-{"predictions":[{"label":1,"confidence":0.5389}],"model_latency_ms":2.12}
+{"predictions":[{"label":1,"confidence":0.5943}],"model_latency_ms":3.03}
 ```
 
 `label: 1` désigne l'équipe 1. La confiance n'est pas calibrée et ne constitue
@@ -191,10 +199,10 @@ la configuration, la version de Python, les dépendances et le matériel.
 
 | KPI | Cible de pilotage* | Résultat observé | Statut | Preuve |
 |---|---:|---:|---|---|
-| Balanced accuracy sur split stratifié 80/20 | ≥ 55 % | Logistic 53,62 %; forêt 55,76 % | Non atteint par le modèle déployé; atteint par la variante | [Évaluation](results/evidence/evaluation_season56_20k.json), [logistic](results/evidence/model_comparison_logistic.json), [forêt](results/evidence/model_comparison_random_forest.json) |
-| Latence API p95, batch 1, concurrence 1 | ≤ 20 ms | 3,26–3,36 ms | Atteint | [Répétition 1](results/evidence/api_concurrency1_repeat1.csv), [répétition 2](results/evidence/api_concurrency1_repeat2.csv), [rapport](docs/rapport.md) |
-| Débit HTTP, batch 1, concurrence 1 | ≥ 200 req/s | 314,74–315,65 req/s; même débit en instances/s | Atteint | [Répétition 1](results/evidence/api_concurrency1_repeat1.csv), [répétition 2](results/evidence/api_concurrency1_repeat2.csv) |
-| Pic RSS du processus API, batch 1, concurrence 1 | ≤ 256 MiB | 183,53–183,58 MiB | Atteint | [Répétition 1](results/evidence/api_concurrency1_repeat1.csv), [répétition 2](results/evidence/api_concurrency1_repeat2.csv) |
+| Balanced accuracy sur split stratifié 80/20 | ≥ 55 % | Logistic 57,23 %; forêt 56,76 % | Atteint par le modèle déployé | [Évaluation](results/evidence/evaluation_season56_20k.json), [logistic](results/evidence/model_comparison_logistic.json), [forêt](results/evidence/model_comparison_random_forest.json) |
+| Latence API p95, batch 1, concurrence 1 | ≤ 20 ms | 1,88–3,57 ms | Atteint | [Répétition 1](results/evidence/api_concurrency1_repeat1.csv), [répétition 2](results/evidence/api_concurrency1_repeat2.csv), [rapport](docs/rapport.md) |
+| Débit HTTP, batch 1, concurrence 1 | ≥ 200 req/s | 304,67–572,02 req/s; même débit en instances/s | Atteint | [Répétition 1](results/evidence/api_concurrency1_repeat1.csv), [répétition 2](results/evidence/api_concurrency1_repeat2.csv) |
+| Pic RSS du processus API, batch 1, concurrence 1 | ≤ 256 MiB | 161,98–183,64 MiB | Atteint | [Répétition 1](results/evidence/api_concurrency1_repeat1.csv), [répétition 2](results/evidence/api_concurrency1_repeat2.csv) |
 | Erreurs HTTP sur requêtes valides | ≤ 1 % | 0 % sur 200 requêtes par répétition | Atteint | CSV de benchmark et [scénario de monitoring](results/evidence/monitoring_smoke.json) |
 
 *Cibles formalisées le 16/12/2026 après la première campagne; elles ne sont
@@ -208,7 +216,11 @@ pas présentées comme préenregistrées. Cette limite laisse G0 partiel.
 | G3 · Variante et compromis | **PASS** | [Mesures logistique vs forêt](docs/rapport.md). |
 | G4 · Déploiement et tests | **PASS** | API FastAPI, [exemple](#exemple-de-requête), Dockerfile, [tests nominal/422](tests/test_home.py). |
 | G5 · Monitoring | **PASS** | `/metrics`, seuil de 1 %, [anomalie contrôlée et réaction](results/evidence/monitoring_smoke.json). |
-| G6 · Décision finale | **PARTIEL** | [Conclusion d'ingénierie](docs/rapport.md); répartition détaillée des contributions à finaliser. |
+| G6 · Décision finale | **PASS** | [Conclusion d'ingénierie](docs/rapport.md), tableau KPI final et comparaison des ressources. |
+
+**Point à finaliser avant la remise :** confirmer avec Enzo sa contribution
+individuelle et compléter le tableau d'équipe ci-dessus. L'historique Git
+disponible ne permet pas de l'attribuer sans inventer.
 
 ## Reproductibilité
 
@@ -218,9 +230,10 @@ python -m compileall -q app src scripts tests
 ```
 
 Le dataset d'évaluation n'est pas versionné : le préparer avec la commande
-ci-dessus, qui épingle la révision Hugging Face. Les CSV/JSON de mesures et le
-script de préparation sont conservés dans le dépôt; la campagne est donc
-reproductible sans archiver le dataset téléchargé.
+ci-dessus, qui épingle la révision Hugging Face, le seed et le tampon de
+mélange. Le manifeste et les CSV/JSON de mesures ainsi que le script de
+préparation sont conservés dans le dépôt; la campagne est donc reproductible
+sans archiver le dataset téléchargé.
 
 Le scénario G5 envoie volontairement cinq requêtes invalides; l'exécuter
 uniquement sur une instance locale de test, jamais contre un service utilisateur :

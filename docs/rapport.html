@@ -26,13 +26,15 @@
     .metric { text-align:center; padding:6mm 3mm; }
     .metric strong { display:block; color:#cabfff; font-size:22pt; } .metric span { color:#d7dced; font-size:9pt; }
     .flow { display:flex; align-items:center; justify-content:space-between; gap:2mm; margin:4mm 0; text-align:center; }
-    .flow div { flex:1; padding:3mm 2mm; border:1px solid #7d70cd; border-radius:3mm; background:#24203c; font-weight:750; }
+    .flow div { flex:1; padding:3mm 2mm; border:1px solid #7d70cd; border-radius:3mm; background:#24203c; font-weight:700; }
     .flow b { color:#cabfff; }
     .screenshot { width:100%; max-height:205mm; border:1px solid #454e68; border-radius:3mm; object-fit:contain; }
     .wide-image { width:100%; margin:3mm 0 0; border:1px solid #454e68; border-radius:3mm; background:#f4f6fa; }
     table { width:100%; border-collapse:collapse; font-size:8.7pt; }
     th,td { padding:2.4mm 2.4mm; border-bottom:1px solid #454e68; text-align:left; vertical-align:top; }
     th { color:#cabfff; } td:last-child,th:last-child { text-align:right; }
+    .benchmark-api { table-layout:fixed; font-size:7pt; }
+    .benchmark-api th,.benchmark-api td { padding:1.5mm .7mm; white-space:nowrap; }
     .tag { display:inline-block; margin-top:2mm; padding:1.8mm 3mm; border:1px solid #7d70cd; border-radius:999px; color:#cabfff; background:#24203c; font-size:8.5pt; font-weight:800; }
     .decision { margin-top:4mm; padding:4mm 5mm; border:1px solid #8a7dff; border-radius:3mm; background:#a99dff18; }
     .decision strong { color:#cabfff; }
@@ -45,6 +47,7 @@
     <div><div class="eyebrow">Projet P10 · IA as a Service</div><h1>Brawlédiction</h1><p class="subtitle">Prédiction du vainqueur d'un set Ranked Brawl Stars avec FastAPI</p></div>
     <div class="decision" style="margin-bottom:4mm"><strong>Dépôt public GitHub</strong><p>https://github.com/Noahgog/architecture-ia-P10-GOGEON-NGUYEN</p></div>
     <div class="authors"><div><strong>Noah Gogeon</strong><span>ESEO</span></div><div style="text-align:right"><strong>Enzo Nguyen</strong><span>ESEO</span></div></div>
+    <p class="small">Les commits disponibles attribuent à Noah le développement du projet. La contribution individuelle d'Enzo reste à préciser par le binôme avant la remise.</p>
   </section>
 
   <section class="page">
@@ -61,15 +64,15 @@
   <section class="page">
     <div class="eyebrow">02 · Données</div><h2>Préparation reproductible</h2>
     <div class="grid three">
-      <div class="card metric"><strong>19 875</strong><span>matchs valides</span></div>
+      <div class="card metric"><strong>19 863</strong><span>matchs valides</span></div>
       <div class="card metric"><strong>24</strong><span>cartes</span></div>
       <div class="card metric"><strong>108</strong><span>brawlers distincts</span></div>
     </div>
     <div class="grid" style="margin-top:4mm">
       <div class="card"><h3>Dataset</h3><p>EliF77/brawlstars-ranked<br>Saison <code>season56</code></p><p class="small">Révision épinglée :<br><code>413456f142b8e9a14d96da65ab9e51a0e25ea922</code></p></div>
-      <div class="card"><h3>Séparation qualité</h3><p>80/20 stratifié<br><code>random_state=42</code></p><p>15 900 entraînement<br>3 975 test</p></div>
+      <div class="card"><h3>Séparation qualité</h3><p>80/20 stratifié<br><code>random_state=42</code></p>      <p>15 890 entraînement<br>3 973 test</p></div>
     </div>
-    <div class="decision"><h3>Protocole de préparation</h3><p>Lecture des 20 000 premières entrées, retrait des lignes incomplètes ou indécises, puis conservation de 19 875 lignes. Les classes sont proches de l'équilibre : 9 837 défaites et 10 038 victoires.</p></div>
+    <div class="decision"><h3>Protocole de préparation</h3><p>Lecture en streaming après mélange borné et reproductible (tampon 10 000, seed 42); les 20 000 entrées consommées sont filtrées, puis 19 863 lignes sont conservées. Les classes sont équilibrées : 9 800 défaites et 10 063 victoires. Ce protocole ne constitue pas un tirage global aléatoire du dataset.</p></div>
   </section>
 
   <section class="page">
@@ -90,14 +93,14 @@
     <table>
       <thead><tr><th>Modèle</th><th>Accuracy</th><th>Balanced accuracy</th><th>Précision</th><th>Rappel</th><th>F1</th><th>ROC-AUC</th></tr></thead>
       <tbody>
-        <tr><td>Régression logistique</td><td>53,61 %</td><td>53,62 %</td><td>54,18 %</td><td>52,89 %</td><td>53,53 %</td><td>56,72 %</td></tr>
-        <tr><td>Forêt aléatoire</td><td>55,77 %</td><td>55,76 %</td><td>56,17 %</td><td>56,67 %</td><td>56,42 %</td><td>56,89 %</td></tr>
-        <tr><td>Baseline majoritaire</td><td>50,52 %</td><td>50,00 %</td><td>50,52 %</td><td>100 %</td><td>67,12 %</td><td>50,00 %</td></tr>
+        <tr><td>Régression logistique</td><td>57,21 %</td><td>57,23 %</td><td>58,08 %</td><td>55,89 %</td><td>56,96 %</td><td>59,72 %</td></tr>
+        <tr><td>Forêt aléatoire</td><td>56,76 %</td><td>56,76 %</td><td>57,42 %</td><td>56,73 %</td><td>57,07 %</td><td>58,07 %</td></tr>
+        <tr><td>Baseline majoritaire</td><td>50,67 %</td><td>50,00 %</td><td>50,67 %</td><td>100 %</td><td>67,26 %</td><td>50,00 %</td></tr>
       </tbody>
     </table>
     <div class="grid" style="margin-top:5mm">
       <div class="card"><h3>Baseline</h3><p>La classe majoritaire prédit toujours victoire ou défaite selon sa fréquence dans l'entraînement.</p></div>
-      <div class="card"><h3>Comparaison</h3><p>La forêt gagne 2,16 points d'accuracy, mais seulement 0,16 point de ROC-AUC sur la régression logistique.</p></div>
+      <div class="card"><h3>Comparaison</h3><p>La régression gagne 0,47 point de balanced accuracy et 1,65 point de ROC-AUC. La forêt n'améliore que légèrement le rappel.</p></div>
     </div>
   </section>
 
@@ -106,8 +109,8 @@
     <table>
       <thead><tr><th>Variante</th><th>Entraînement</th><th>Inférence p50/p95</th><th>Débit</th><th>Pickle</th><th>Pic RSS</th></tr></thead>
       <tbody>
-        <tr><td>Logistic Regression</td><td>0,0649 s</td><td>1,63 / 1,76 ms</td><td>603 préd./s</td><td>12 995 octets</td><td>175,61 MiB</td></tr>
-        <tr><td>Random Forest ×200</td><td>9,8388 s</td><td>8,54 / 8,73 ms</td><td>117 préd./s</td><td>211,48 MB</td><td>602,58 MiB</td></tr>
+        <tr><td>Régression logistique</td><td>0,0353 s</td><td>0,8425 / 0,9850 ms</td><td>1 147,72 préd./s</td><td>12 995 octets</td><td>178,38 MiB</td></tr>
+        <tr><td>Forêt aléatoire ×200</td><td>5,0625 s</td><td>5,1160 / 5,3507 ms</td><td>200,95 préd./s</td><td>211 557 910 octets</td><td>606,06 MiB</td></tr>
       </tbody>
     </table>
     <div class="grid" style="margin-top:5mm">
@@ -123,13 +126,15 @@
       <div class="card"><h3>Mesures</h3><ul><li>5 échauffements</li><li>200 requêtes chronométrées</li><li>2 exécutions</li><li>Batches 1, 4 et 16</li><li>Concurrences 1 et 4</li></ul></div>
       <div class="card"><h3>Indicateurs</h3><ul><li>p50, p95, p99 HTTP</li><li>requêtes/s et instances/s</li><li>erreurs HTTP</li><li>CPU normalisé et RSS</li></ul></div>
     </div>
-    <table style="margin-top:5mm">
-      <thead><tr><th>Concurrence</th><th>Batch</th><th>API p50/p95/p99</th><th>Req/s</th><th>Instances/s</th><th>RSS</th></tr></thead>
+    <table class="benchmark-api" style="margin-top:5mm">
+      <thead><tr><th>C/B</th><th>p50 ms</th><th>p95 ms</th><th>p99 ms</th><th>req/s</th><th>instances/s</th><th>RSS MiB</th></tr></thead>
       <tbody>
-        <tr><td>1</td><td>1</td><td>3,10 / 3,26–3,36 / 3,42–3,63 ms</td><td>315</td><td>315</td><td>183,5 MiB</td></tr>
-        <tr><td>1</td><td>16</td><td>3,21 / 3,32–3,35 / 3,37–3,85 ms</td><td>305</td><td>4 878–4 890</td><td>183,6 MiB</td></tr>
-        <tr><td>4</td><td>1</td><td>10,39–11,14 / 12,29–13,71 / 12,97–14,82 ms</td><td>354–391</td><td>354–391</td><td>183,8 MiB</td></tr>
-        <tr><td>4</td><td>16</td><td>10,75–11,08 / 13,03–13,11 / 13,48–14,25 ms</td><td>365–375</td><td>5 837–6 003</td><td>183,8 MiB</td></tr>
+        <tr><td>C1/B1</td><td>1,691–3,185</td><td>1,885–3,573</td><td>2,052–4,122</td><td>305–572</td><td>305–572</td><td>162,0–183,6</td></tr>
+        <tr><td>C1/B4</td><td>1,690–3,181</td><td>1,934–3,502</td><td>2,033–3,648</td><td>305–571</td><td>1,22–2,29k</td><td>162,0–183,7</td></tr>
+        <tr><td>C1/B16</td><td>1,752–3,305</td><td>1,964–3,611</td><td>2,100–3,914</td><td>294–554</td><td>4,71–8,86k</td><td>162,0–183,7</td></tr>
+        <tr><td>C4/B1</td><td>5,567–5,847</td><td>7,001–7,101</td><td>7,557–7,713</td><td>687–731</td><td>687–731</td><td>162,2</td></tr>
+        <tr><td>C4/B4</td><td>5,411–5,614</td><td>6,511–6,771</td><td>6,812–7,244</td><td>734–755</td><td>2,93–3,02k</td><td>162,2–162,3</td></tr>
+        <tr><td>C4/B16</td><td>5,103–5,494</td><td>6,895–6,995</td><td>7,669–18,524</td><td>707–762</td><td>11,31–12,19k</td><td>162,2–163,6</td></tr>
       </tbody>
     </table>
     <img class="wide-image" src="benchmark_latency_throughput.svg" alt="Graphique de benchmark">
@@ -140,18 +145,18 @@
     <table>
       <thead><tr><th>KPI / gate</th><th>Cible</th><th>Résultat</th><th>Statut</th></tr></thead>
       <tbody>
-        <tr><td>Balanced accuracy déployée</td><td>≥ 55 %</td><td>53,62 %</td><td class="partial">NON ATTEINT</td></tr>
-        <tr><td>Latence p95 · C1/B1</td><td>≤ 20 ms</td><td>3,26–3,36 ms</td><td class="pass">PASS</td></tr>
-        <tr><td>Débit HTTP · C1/B1</td><td>≥ 200 req/s</td><td>314,74–315,65</td><td class="pass">PASS</td></tr>
-        <tr><td>Pic RSS · C1/B1</td><td>≤ 256 MiB</td><td>183,53–183,58 MiB</td><td class="pass">PASS</td></tr>
-        <tr><td>Erreurs valides</td><td>≤ 1 %</td><td>0 %</td><td class="pass">PASS</td></tr>
+        <tr><td>Balanced accuracy déployée</td><td>≥ 55 %</td><td>57,23 %</td><td class="pass">PASS</td></tr>
+        <tr><td>Latence p95 · C1/B1</td><td>≤ 20 ms</td><td>1,88–3,57 ms</td><td class="pass">PASS</td></tr>
+        <tr><td>Débit HTTP · C1/B1</td><td>≥ 200 req/s</td><td>304,67–572,02</td><td class="pass">PASS</td></tr>
+        <tr><td>Pic RSS · C1/B1</td><td>≤ 256 MiB</td><td>161,98–183,64 MiB</td><td class="pass">PASS</td></tr>
+        <tr><td>Erreurs valides</td><td>≤ 1 %</td><td>0 % sur 200 requêtes par répétition</td><td class="pass">PASS</td></tr>
       </tbody>
     </table>
     <div class="grid" style="margin-top:5mm">
       <div class="card"><h3>G0 · Cadrage</h3><p><span class="partial">PARTIEL</span>. Les KPI ont été formalisés le 16/12/2026, après une campagne exploratoire.</p></div>
-      <div class="card"><h3>G1 à G5</h3><p><span class="pass">PASS</span>. Baseline, profiling, variante, déploiement et monitoring disposent de preuves dans le dépôt.</p></div>
+      <div class="card"><h3>G1 à G6</h3><p><span class="pass">PASS</span>. Baseline, profiling, variante, déploiement, monitoring et décision finale disposent de preuves dans le dépôt.</p></div>
     </div>
-    <div class="decision"><h3>G6 · Décision</h3><p><span class="partial">PARTIEL</span> pour la finalisation académique : décision technique formulée, contributions détaillées à vérifier avec l'équipe.</p></div>
+    <div class="decision"><h3>À finaliser pour la remise</h3><p>La contribution individuelle d'Enzo n'est pas attribuable à partir de l'historique Git disponible; le binôme doit la préciser. Les cibles KPI ont été fixées après la première campagne, donc G0 reste partiel.</p></div>
   </section>
 
   <section class="page">
@@ -160,7 +165,7 @@
       <div class="card"><h3>Endpoints</h3><p><code>/health</code> vérifie la vivacité.<br><code>/health/ready</code> vérifie les données et le modèle.<br><code>/metrics</code> expose compteurs et latences.</p></div>
       <div class="card"><h3>Scénario d'alerte</h3><p>Cinq requêtes invalides produisent cinq HTTP 422. Le seuil de 1 % est dépassé : alerte déclenchée.</p></div>
     </div>
-    <div class="decision"><h3>Commande reproductible</h3><p><code>python -m unittest discover -s tests -v</code><br><code>python -m compileall -q app scripts tests</code></p></div>
+    <div class="decision"><h3>Commande reproductible</h3><p><code>python -m unittest discover -s tests -v</code><br><code>python -m compileall -q app src scripts tests</code></p></div>
     <div class="decision"><h3>Application</h3><p><code>BRAWL_DATA_PATH=results/brawlstars_ranked_season56_20k.csv uvicorn app.main:app --host 127.0.0.1 --port 8001</code></p></div>
   </section>
 
@@ -174,11 +179,11 @@
     <div class="eyebrow">10 · Conclusion</div><h2>Décision d'ingénierie</h2>
     <div class="grid">
       <div class="card"><h3>Goulot</h3><p>Le coût HTTP et l'ordonnancement sous concurrence sont plus visibles que l'inférence du modèle seul.</p></div>
-      <div class="card"><h3>Compromis</h3><p>La forêt apporte peu de gain prédictif, mais environ 5 fois plus de latence et un pickle beaucoup plus lourd.</p></div>
+      <div class="card"><h3>Compromis</h3><p>La régression atteint 57,23 % de balanced accuracy; la forêt est environ 6,1 fois plus lente en p50 et son pickle fait 211,6 MB.</p></div>
     </div>
     <div class="decision"><h3>Conclusion</h3><p><strong>Conserver la régression logistique</strong> pour son compromis entre qualité, latence, mémoire et simplicité.</p></div>
     <h3 style="margin-top:6mm">Limites</h3>
-    <ul><li>20 000 premières entrées du flux, pas un tirage global aléatoire</li><li>Un seul holdout sur une saison</li><li>Deux répétitions locales, pas une campagne statistique longue</li><li>Mesures hors conteneur sur une machine Apple M5</li><li>La dérive du modèle n'est pas encore calculée</li></ul>
+    <ul><li>Échantillon de 20 000 entrées obtenu par mélange borné, pas tirage global</li><li>Un seul holdout sur une saison</li><li>Deux répétitions locales, pas une campagne statistique longue</li><li>Mesures hors conteneur sur Apple M5; le p99 maximal (18,524 ms) apparaît sous charge en C4/B16 et reste à surveiller</li><li>La dérive du modèle n'est pas encore calculée</li></ul>
   </section>
 </body>
 </html>
