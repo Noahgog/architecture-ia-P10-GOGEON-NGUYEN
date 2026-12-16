@@ -214,7 +214,7 @@ pas présentées comme préenregistrées. Cette limite laisse G0 partiel.
 
 ```powershell
 python -m unittest discover -s tests -v
-python -m compileall -q app scripts tests
+python -m compileall -q app src scripts tests
 ```
 
 Le dataset d'évaluation n'est pas versionné : le préparer avec la commande
@@ -237,9 +237,8 @@ persiste.
 
 ```text
 app/
-  main.py          API FastAPI
-  brawl_model.py   modèle et preprocessing Brawl Stars
-  model.py         baseline historique Iris
+  main.py          API FastAPI et interface
+  static/          assets du formulaire
 configs/
   model_config.json paramètres baseline, variante et random_state
 scripts/
@@ -250,9 +249,9 @@ scripts/
   prepare_brawl_data.py prépare un échantillon Hugging Face
   process_metrics.py échantillonnage du RSS de pointe
 src/
-  __init__.py
-  brawl_model.py modèle et pipeline Brawl Stars
-  model.py      baseline historique Iris
+  __init__.py      package source
+  brawl_model.py   modèle et pipeline Brawl Stars
+  model.py         baseline historique Iris
 data/
   brawlstars_ranked_sample.csv échantillon minimal de démarrage
 documents/
