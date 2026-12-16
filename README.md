@@ -48,11 +48,16 @@ depuis [EliF77/brawlstars-ranked](https://huggingface.co/datasets/EliF77/brawlst
 lancer :
 
 ```powershell
-python -m scripts.prepare_brawl_data --limit 100000
+python -m scripts.prepare_brawl_data `
+  --limit 20000 `
+  --output results/brawlstars_ranked_season56_20k.csv `
+  --revision 413456f142b8e9a14d96da65ab9e51a0e25ea922
 ```
 
-Le fichier généré est local. La variable `BRAWL_DATA_PATH` permet de choisir
-un autre CSV préparé.
+La révision par défaut du dataset est épinglée et peut être remplacée avec
+`--revision`. Le CSV est généré sous `results/` pour ne pas écraser
+l'échantillon pédagogique versionné. `BRAWL_DATA_PATH` permet de sélectionner
+ce fichier pour l'API ou le benchmark.
 
 ## Évaluer la qualité du modèle
 
@@ -60,7 +65,7 @@ Après avoir préparé le CSV, lancer une évaluation hors ligne avec une
 séparation stratifiée entraînement/test :
 
 ```powershell
-python -m scripts.evaluate_model --test-size 0.2 --random-state 42 --output results/evaluation.json
+python -m scripts.evaluate_model --data results/brawlstars_ranked_season56_20k.csv --test-size 0.2 --random-state 42 --output results/evaluation.json
 ```
 
 Le rapport JSON comprend ces métriques pour le modèle actuel (régression
@@ -92,11 +97,17 @@ qui utilise le mode, la carte et les six choix de brawlers.
 Avec l'API démarrée dans un terminal :
 
 ```powershell
-python -m scripts.benchmark --url http://127.0.0.1:8000/predict --requests 200 --batch-sizes 1,4,16
+python -m scripts.benchmark --url http://127.0.0.1:8000/predict --requests 200 --batch-sizes 1,4,16 --server-pid 1234
 ```
 
-Pour mesurer aussi la montée en charge, ajouter par exemple
-`--concurrency 4`. La valeur par défaut (`1`) conserve le benchmark séquentiel.
+Vérifier d'abord que `/health/ready` répond, puis remplacer `1234` par le PID
+du processus Uvicorn local pour mesurer aussi les ressources du serveur. Sans
+`--server-pid`, les champs CPU/RSS du serveur restent vides. Pour mesurer la
+montée en charge, ajouter `--concurrency 4`; la valeur par défaut (`1`)
+conserve le benchmark séquentiel. Le script exclut une requête d'échauffement
+avant chaque série de mesures. Définir `BRAWL_DATA_PATH` vers le CSV préparé
+dans les deux terminaux (serveur et benchmark) pour que le modèle seul et
+l'API utilisent les mêmes données.
 
 Le script mesure :
 
@@ -104,13 +115,18 @@ Le script mesure :
 - overhead du service ;
 - throughput ;
 - taux d'erreur ;
-- CPU et mémoire résidente (RSS) du processus de benchmark pendant la charge
-  HTTP. Ces ressources concernent le générateur de charge, pas le serveur API.
+- compteurs `/metrics` incluant aussi les erreurs de validation HTTP 422 sur
+  `/predict` ;
+- CPU et mémoire résidente (RSS) du générateur de charge ;
+- CPU moyen et mémoire RSS observés sur le processus serveur lorsqu'un PID est
+  fourni. Le CPU est calculé pendant la série et le RSS est un instantané à la
+  fin.
 
-Les résultats sont écrits dans `results/benchmark_*.csv`. Le rapport à compléter est dans `docs/rapport.md`.
-Le fichier JSON associé conserve aussi la version de Python, les versions des
-dépendances principales et le nombre de CPU logiques pour faciliter la
-reproductibilité.
+Les résultats sont écrits dans `results/benchmark_*.csv`. Le protocole exécuté,
+le tableau comparatif et la conclusion sont documentés dans `docs/rapport.md`.
+Le fichier JSON associé conserve aussi le PID du serveur (si fourni), la
+version de Python, les versions des dépendances principales et le nombre de
+CPU logiques pour faciliter la reproductibilité.
 
 ## Reproductibilité
 

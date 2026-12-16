@@ -15,7 +15,7 @@ from pathlib import Path
 import psutil
 import requests
 
-from app.brawl_model import BrawlMatch, predict_batch
+from app.brawl_model import DATA_PATH, BrawlMatch, predict_batch
 
 
 def parse_args() -> argparse.Namespace:
@@ -28,6 +28,11 @@ def parse_args() -> argparse.Namespace:
         type=int,
         default=1,
         help="Nombre de requêtes HTTP exécutées simultanément",
+    )
+    parser.add_argument(
+        "--server-pid",
+        type=int,
+        help="PID du processus API pour mesurer son CPU et sa mémoire RSS",
     )
     parser.add_argument("--timeout", type=float, default=5.0)
     return parser.parse_args()
@@ -53,6 +58,7 @@ def percentile(values: list[float], value: float) -> float:
 
 
 def run_model(batch: list[BrawlMatch], repetitions: int) -> list[float]:
+    predict_batch(batch)
     latencies = []
     for _ in range(repetitions):
         started = time.perf_counter()
@@ -85,9 +91,18 @@ def run_api(
     repetitions: int,
     concurrency: int,
     timeout: float,
-) -> tuple[list[float], int, float, float, float]:
+    server_pid: int | None = None,
+) -> tuple[list[float], int, float, float, float, float | None, float | None]:
+    _, warmup_failed = request_api(url, batch, timeout)
+    if warmup_failed:
+        raise RuntimeError(f"API warm-up request failed for {url}")
+
     process = psutil.Process()
     process.cpu_percent()
+    server_process = psutil.Process(server_pid) if server_pid is not None else None
+    if server_process is not None:
+        server_process.cpu_percent()
+
     started = time.perf_counter()
     with ThreadPoolExecutor(max_workers=concurrency) as executor:
         results = list(
@@ -101,7 +116,23 @@ def run_api(
     errors = sum(failed for _, failed in results)
     cpu_percent = process.cpu_percent()
     memory_rss_mb = process.memory_info().rss / (1024 * 1024)
-    return latencies, errors, wall_time_seconds, cpu_percent, memory_rss_mb
+    server_cpu_percent = (
+        server_process.cpu_percent() if server_process is not None else None
+    )
+    server_memory_rss_mb = (
+        server_process.memory_info().rss / (1024 * 1024)
+        if server_process is not None
+        else None
+    )
+    return (
+        latencies,
+        errors,
+        wall_time_seconds,
+        cpu_percent,
+        memory_rss_mb,
+        server_cpu_percent,
+        server_memory_rss_mb,
+    )
 
 
 def main() -> None:
@@ -110,6 +141,8 @@ def main() -> None:
         raise ValueError("--requests must be positive")
     if args.concurrency < 1:
         raise ValueError("--concurrency must be positive")
+    if args.server_pid is not None and args.server_pid < 1:
+        raise ValueError("--server-pid must be positive")
 
     results_dir = Path("results")
     results_dir.mkdir(exist_ok=True)
@@ -125,12 +158,15 @@ def main() -> None:
             api_wall_time_seconds,
             cpu_percent,
             memory_rss_mb,
+            server_cpu_percent,
+            server_memory_rss_mb,
         ) = run_api(
             args.url,
             batch,
             args.requests,
             args.concurrency,
             args.timeout,
+            args.server_pid,
         )
         model_median = statistics.median(model_latencies)
         api_median = statistics.median(api_latencies)
@@ -154,6 +190,16 @@ def main() -> None:
                 "concurrency": args.concurrency,
                 "cpu_percent": round(cpu_percent, 4),
                 "memory_rss_mb": round(memory_rss_mb, 4),
+                "server_cpu_percent": (
+                    round(server_cpu_percent, 4)
+                    if server_cpu_percent is not None
+                    else None
+                ),
+                "server_memory_rss_mb": (
+                    round(server_memory_rss_mb, 4)
+                    if server_memory_rss_mb is not None
+                    else None
+                ),
             }
         )
 
@@ -169,9 +215,11 @@ def main() -> None:
         "platform": platform.platform(),
         "processor": platform.processor(),
         "logical_cpu_count": psutil.cpu_count(logical=True),
+        "data_path": str(DATA_PATH),
         "package_versions": {
             package: importlib.metadata.version(package)
             for package in (
+                "datasets",
                 "fastapi",
                 "numpy",
                 "psutil",
@@ -183,6 +231,7 @@ def main() -> None:
         "requests": args.requests,
         "batch_sizes": args.batch_sizes,
         "concurrency": args.concurrency,
+        "server_pid": args.server_pid,
     }
     (results_dir / f"benchmark_{timestamp}.json").write_text(
         json.dumps(metadata, indent=2), encoding="utf-8"

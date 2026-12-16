@@ -6,8 +6,10 @@ from pathlib import Path
 from threading import Lock
 from typing import Annotated
 
-from fastapi import FastAPI, HTTPException
-from fastapi.responses import HTMLResponse
+from fastapi import FastAPI, HTTPException, Request
+from fastapi.encoders import jsonable_encoder
+from fastapi.exceptions import RequestValidationError
+from fastapi.responses import HTMLResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
@@ -505,6 +507,23 @@ def metrics() -> MetricsResponse:
         model_latency_p95_ms=_percentile(latency_samples, 0.95),
         model_latency_p99_ms=_percentile(latency_samples, 0.99),
         model_latency_samples=len(latency_samples),
+    )
+
+
+@app.exception_handler(RequestValidationError)
+async def track_prediction_validation_error(
+    request: Request, error: RequestValidationError
+) -> JSONResponse:
+    global _prediction_requests_total, _prediction_errors_total
+
+    if request.method == "POST" and request.url.path == "/predict":
+        with _metrics_lock:
+            _prediction_requests_total += 1
+            _prediction_errors_total += 1
+
+    return JSONResponse(
+        status_code=422,
+        content=jsonable_encoder({"detail": error.errors()}),
     )
 
 

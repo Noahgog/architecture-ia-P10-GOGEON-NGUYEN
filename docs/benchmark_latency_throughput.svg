@@ -1,0 +1,64 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 560" role="img" aria-labelledby="title description">
+  <title id="title">Débit HTTP et latence p50</title>
+  <desc id="description">La concurrence quatre augmente le débit vers 350 à 400 requêtes par seconde, avec une latence p50 d'environ 10 à 11 millisecondes, contre environ 3 millisecondes en séquentiel.</desc>
+  <rect width="900" height="560" fill="#10131d"/>
+  <text x="450" y="34" fill="#f5f6fa" font-family="system-ui, sans-serif" font-size="21" font-weight="700" text-anchor="middle">Débit plus élevé sous concurrence, avec une latence supérieure</text>
+  <text x="450" y="58" fill="#b7bfd3" font-family="system-ui, sans-serif" font-size="14" text-anchor="middle">Moyenne des p50 API et du débit de deux exécutions de 200 requêtes par point</text>
+
+  <g stroke="#343b50" stroke-width="1">
+    <line x1="100" y1="450" x2="800" y2="450"/>
+    <line x1="100" y1="397.1" x2="800" y2="397.1"/>
+    <line x1="100" y1="344.3" x2="800" y2="344.3"/>
+    <line x1="100" y1="291.4" x2="800" y2="291.4"/>
+    <line x1="100" y1="238.6" x2="800" y2="238.6"/>
+    <line x1="100" y1="185.7" x2="800" y2="185.7"/>
+    <line x1="100" y1="132.9" x2="800" y2="132.9"/>
+    <line x1="100" y1="80" x2="800" y2="80"/>
+  </g>
+  <g stroke="#c6ccda" stroke-width="1.5">
+    <line x1="100" y1="80" x2="100" y2="450"/>
+    <line x1="100" y1="450" x2="800" y2="450"/>
+  </g>
+  <g fill="#c6ccda" font-family="system-ui, sans-serif" font-size="12">
+    <text x="84" y="454" text-anchor="end">0</text>
+    <text x="84" y="401" text-anchor="end">2</text>
+    <text x="84" y="348" text-anchor="end">4</text>
+    <text x="84" y="295" text-anchor="end">6</text>
+    <text x="84" y="242" text-anchor="end">8</text>
+    <text x="84" y="189" text-anchor="end">10</text>
+    <text x="84" y="136" text-anchor="end">12</text>
+    <text x="84" y="84" text-anchor="end">14</text>
+    <text x="100" y="470" text-anchor="middle">180</text>
+    <text x="275" y="470" text-anchor="middle">240</text>
+    <text x="450" y="470" text-anchor="middle">300</text>
+    <text x="625" y="470" text-anchor="middle">360</text>
+    <text x="800" y="470" text-anchor="middle">420</text>
+  </g>
+  <text x="450" y="510" fill="#f5f6fa" font-family="system-ui, sans-serif" font-size="14" text-anchor="middle">Throughput (requêtes HTTP/s)</text>
+  <text x="25" y="265" fill="#f5f6fa" font-family="system-ui, sans-serif" font-size="14" text-anchor="middle" transform="rotate(-90 25 265)">Latence p50 API (ms)</text>
+
+  <g fill="#8b7bff">
+    <circle cx="303.9" cy="354.2" r="7"/>
+    <circle cx="469.6" cy="367.0" r="7"/>
+    <circle cx="275.5" cy="359.5" r="7"/>
+  </g>
+  <g fill="#ffb454">
+    <circle cx="709.6" cy="174.0" r="7"/>
+    <circle cx="736.0" cy="189.0" r="7"/>
+    <circle cx="644.4" cy="159.8" r="7"/>
+  </g>
+  <g fill="#e5e8f0" font-family="system-ui, sans-serif" font-size="12">
+    <text x="312" y="348">C=1, batch 1</text>
+    <text x="478" y="362">C=1, batch 4</text>
+    <text x="185" y="379">C=1, batch 16</text>
+    <text x="622" y="168">C=4, batch 1</text>
+    <text x="746" y="208">C=4, batch 4</text>
+    <text x="564" y="152">C=4, batch 16</text>
+  </g>
+  <g font-family="system-ui, sans-serif" font-size="12">
+    <circle cx="320" cy="535" r="6" fill="#8b7bff"/>
+    <text x="333" y="539" fill="#e5e8f0">Séquentiel</text>
+    <circle cx="445" cy="535" r="6" fill="#ffb454"/>
+    <text x="458" y="539" fill="#e5e8f0">Concurrence 4</text>
+  </g>
+</svg>

@@ -4,10 +4,12 @@
 flowchart LR
     C[Client] -->|POST /predict| A[FastAPI]
     A --> V[Validation Pydantic]
-    V --> P[Preprocessing catégories + numériques]
+    V --> P[One-hot encoding des catégories]
     P --> M[Logistic Regression]
+    D[(CSV local)] -.->|entraînement au démarrage| M
     M --> Q[Postprocessing victoire + confiance]
     Q --> J[Réponse JSON]
+    B[Benchmark] -.->|PID optionnel : CPU/RSS| A
 ```
 
 ## Baseline Brawl Stars
@@ -17,7 +19,8 @@ flowchart LR
 - service : un processus Uvicorn, endpoint synchrone `/predict` ;
 - données : lignes du dataset ranked Hugging Face avec mode, carte, six brawlers
   et résultat du set ;
-- protocole : mêmes entrées, mêmes tailles de batch, répétitions identiques ;
+- protocole : mêmes entrées, mêmes tailles de batch, échauffement exclu et
+  répétitions identiques ;
 - mesures : médiane, p95, throughput, erreurs et overhead API ;
 - charge : exécution séquentielle par défaut, avec un niveau de concurrence
   configurable pour mesurer le throughput sous charge.
@@ -31,15 +34,25 @@ flowchart LR
   majoritaire sur les mêmes exemples réservés au test ;
 - validation des données : colonnes requises, catégories non vides et labels
   binaires sont vérifiés avant l'entraînement.
-- supervision : `/metrics` expose les latences p50/p95/p99 des 1 000 dernières
-  prédictions réussies au maximum ; le benchmark capture aussi les mêmes
-  percentiles et les versions logicielles de l'environnement client.
+- supervision : `/metrics` expose les compteurs de requêtes/erreurs et les
+  latences p50/p95/p99 des 1 000 dernières prédictions réussies au maximum ;
+  les erreurs de validation HTTP 422 du endpoint `/predict` sont également
+  comptées. Les variations temporelles des compteurs permettent de calculer
+  débit et taux d'erreur. Le benchmark capture les mêmes percentiles, les
+  ressources client, et, avec `--server-pid`, le CPU et le RSS du processus API.
 
 ## Préparation des données
 
-`python -m scripts.prepare_brawl_data --limit 100000` télécharge un échantillon
-du split `season56` et produit le CSV consommé par le modèle, en conservant les
-six choix de brawlers et en déduisant le vainqueur du résultat du set.
+```bash
+python -m scripts.prepare_brawl_data --limit 20000 \
+  --output results/brawlstars_ranked_season56_20k.csv
+```
+
+Cette commande télécharge un échantillon du split `season56` à la révision
+épinglée par défaut et produit le CSV consommé par le modèle, en conservant
+les six choix de brawlers et en déduisant le vainqueur du résultat du set.
+Le paramètre `--revision` permet de choisir une autre version immuable du
+dataset.
 
 ## Évaluation du modèle
 
@@ -56,6 +69,5 @@ Comparer la requête unitaire avec des batchs de 4 et 16, puis répéter la mesu
 avec `--concurrency 4`. Le throughput est calculé sur le temps réel écoulé du
 benchmark, et non sur la somme des latences individuelles. L'évaluation
 compare déjà la régression logistique à une forêt aléatoire sur le même split ;
-la comparaison des latences de service et la mesure d'impact des six brawlers
-comme variables catégorielles restent des expériences à mener avec un
-échantillon réel, sur la même machine et le même protocole.
+ses résultats ne sont interprétables qu'avec un échantillon réel suffisamment
+grand, préparé avec `scripts/prepare_brawl_data.py`.

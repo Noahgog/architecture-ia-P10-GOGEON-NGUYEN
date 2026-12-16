@@ -1,11 +1,25 @@
 from __future__ import annotations
 
 import unittest
+from unittest.mock import patch
 
-from scripts.prepare_brawl_data import OUTPUT_COLUMNS, prepare_row, team_1_won
+from scripts.prepare_brawl_data import (
+    DEFAULT_DATASET_REVISION,
+    OUTPUT_COLUMNS,
+    parse_args,
+    prepare_row,
+    team_1_won,
+)
 
 
 class PrepareBrawlDataTests(unittest.TestCase):
+    def test_defaults_pin_data_revision_and_keep_output_out_of_source_data(self) -> None:
+        with patch("sys.argv", ["prepare_brawl_data"]):
+            args = parse_args()
+
+        self.assertEqual(args.revision, DEFAULT_DATASET_REVISION)
+        self.assertEqual(args.output, "results/brawlstars_ranked_prepared.csv")
+
     def test_set_result_counts_round_wins_and_ignores_ties(self) -> None:
         self.assertEqual(team_1_won("T1-T2-T1"), 1)
         self.assertEqual(team_1_won("T2-T1-T2"), 0)

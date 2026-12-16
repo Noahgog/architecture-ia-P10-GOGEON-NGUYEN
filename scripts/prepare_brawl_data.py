@@ -14,6 +14,7 @@ OUTPUT_COLUMNS = [
     *(f"team_{team}_brawler_{slot}" for team in (1, 2) for slot in (1, 2, 3)),
     "team_1_win",
 ]
+DEFAULT_DATASET_REVISION = "413456f142b8e9a14d96da65ab9e51a0e25ea922"
 
 
 def parse_args() -> argparse.Namespace:
@@ -21,8 +22,9 @@ def parse_args() -> argparse.Namespace:
         description="Prépare un échantillon du dataset Brawl Stars ranked"
     )
     parser.add_argument("--limit", type=int, default=100_000)
-    parser.add_argument("--output", default="data/brawlstars_ranked_sample.csv")
+    parser.add_argument("--output", default="results/brawlstars_ranked_prepared.csv")
     parser.add_argument("--season", default="season56")
+    parser.add_argument("--revision", default=DEFAULT_DATASET_REVISION)
     return parser.parse_args()
 
 
@@ -67,6 +69,7 @@ def main() -> None:
         args.season,
         split="train",
         streaming=True,
+        revision=args.revision,
     )
     output = Path(args.output)
     output.parent.mkdir(parents=True, exist_ok=True)

@@ -86,21 +86,27 @@ class HomePageTests(unittest.TestCase):
 
     def test_predict_rejects_incomplete_teams(self) -> None:
         client = TestClient(app)
-        response = client.post(
-            "/predict",
-            json={
-                "instances": [
-                    {
-                        "mode": "brawlBall",
-                        "map": "Sneaky Fields",
-                        "team_1_brawlers": ["shelly", "colt"],
-                        "team_2_brawlers": ["el primo", "poco", "rosa"],
-                    }
-                ]
-            },
-        )
+        with patch("app.main._prediction_requests_total", 0), patch(
+            "app.main._prediction_errors_total", 0
+        ):
+            response = client.post(
+                "/predict",
+                json={
+                    "instances": [
+                        {
+                            "mode": "brawlBall",
+                            "map": "Sneaky Fields",
+                            "team_1_brawlers": ["shelly", "colt"],
+                            "team_2_brawlers": ["el primo", "poco", "rosa"],
+                        }
+                    ]
+                },
+            )
+            metrics = client.get("/metrics").json()
 
         self.assertEqual(response.status_code, 422)
+        self.assertEqual(metrics["prediction_requests_total"], 1)
+        self.assertEqual(metrics["prediction_errors_total"], 1)
 
 
 if __name__ == "__main__":
