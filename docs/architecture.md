@@ -30,10 +30,11 @@ flowchart LR
 - **Parallélisme :** les lots vectorisent les prédictions, et le benchmark
   compare 1 et 4 requêtes HTTP simultanées. Le modèle n'active pas le
   parallélisme interne (`n_jobs=1` pour la variante forêt).
-- **Cible :** prototype local, lançable aussi dans le conteneur Docker fourni.
-  Le conteneur n'a pas été mesuré; pour une cible edge, il faudrait reprofiler
-  sur le matériel et le budget RAM réellement retenus. Aucun Cloud payant ni
-  FPGA n'est requis pour ce service catégoriel.
+- **Cible :** prototype local, avec un Dockerfile fourni. L'image n'a pas été
+  construite ni testée, Docker n'étant pas disponible sur le PC utilisé; les
+  mesures sont donc natives et hors conteneur. Pour une cible edge, il faudrait
+  reprofiler sur le matériel et le budget RAM réellement retenus. Aucun Cloud
+  payant ni FPGA n'est requis pour ce service catégoriel.
 
 ## Baseline Brawl Stars
 

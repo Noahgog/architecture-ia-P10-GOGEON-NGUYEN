@@ -1,13 +1,14 @@
-# Rapport P10 — IA as a Service
+# Brawlédiction — Rapport de projet
 
 **Noah Gogeon & Enzo Nguyen — ESEO**
 
+**Référence du projet choisi : P10 - IA as a Service avec FastAPI**
+
 **Dépôt public GitHub :** https://github.com/Noahgog/architecture-ia-P10-GOGEON-NGUYEN
 
-Les commits disponibles attribuent à Noah le développement de l'interface, de
-l'API, du modèle et des livrables. La contribution individuelle d'Enzo n'est
-pas attribuable à partir de cet historique; le binôme doit la préciser avant
-la remise plutôt que de l'inventer.
+Les deux étudiants ont réalisé le projet en binôme sur le PC de Noah. Les
+contributions sont collectives : interface, API, modèle, expérimentations et
+documentation, sans répartition individuelle distincte.
 
 ## 01. Produit
 
@@ -42,10 +43,12 @@ Les scores Ranked affichés sont indicatifs et n'alimentent pas le modèle.
 - FastAPI 0.115.6, scikit-learn 1.6.1, NumPy 2.0.2
 - Datasets 3.2.0, Requests 2.32.3, psutil 6.1.1
 - CPU uniquement, float64, aucun GPU/CUDA/FPGA
-- Mesures sur loopback, hors conteneur; Docker n'est pas requis pour le
-  scénario mesuré
+- Mesures sur loopback, hors conteneur
+- Dockerfile fourni, mais image non construite ni testée car Docker n'était
+  pas disponible sur le PC utilisé; l'exécution native couvre le scénario
+  évalué
 
-## 04. Baseline et qualité
+## 04. Baseline et solution retenue
 
 | Modèle | Accuracy | Balanced accuracy | Précision | Rappel | F1 | ROC-AUC |
 |---|---:|---:|---:|---:|---:|---:|
@@ -145,16 +148,17 @@ BRAWL_DATA_PATH=results/brawlstars_ranked_season56_20k.csv \
   uvicorn app.main:app --host 127.0.0.1 --port 8001
 ```
 
-Le Dockerfile est fourni, mais le benchmark documenté est réalisé hors
-conteneur; aucune installation de Docker n'est nécessaire pour le reproduire.
+Le Dockerfile est fourni, mais aucune image n'a été construite ni testée faute
+de Docker sur le PC utilisé. Le benchmark documenté est réalisé hors conteneur;
+le guide du projet n'exige pas de Docker pour reproduire les mesures.
 
 ## 09. Conclusion
 
 La régression logistique atteint la cible de qualité sur le holdout et offre
 un coût d'inférence, de mémoire et de sérialisation nettement inférieur à la
 forêt. Le batching améliore le nombre d'instances traitées par seconde; sous
-concurrence, le CPU devient le facteur limitant et le p99 se rapproche du
-seuil opérationnel.
+concurrence, le CPU devient le facteur limitant et les latences de queue
+doivent être surveillées.
 
 **Conclusion :** conserver la régression logistique, les entrées mode/carte/
 brawlers et l'API FastAPI CPU. C'est le meilleur compromis mesuré pour ce
@@ -163,5 +167,3 @@ prototype et ce jeu de données.
 **Limites :** échantillon de 20 000 éléments obtenu par mélange borné, et non
 tirage global; un seul holdout sur une saison; deux répétitions locales
 seulement; mesures hors conteneur sur Apple M5; dérive du modèle non calculée.
-La contribution individuelle d'Enzo doit aussi être précisée par le binôme
-avant la remise.

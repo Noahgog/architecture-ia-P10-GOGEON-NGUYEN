@@ -11,11 +11,14 @@ pour les matchs classés de Brawl Stars.
 
 | Étudiant·e | Contribution |
 |---|---|
-| Noah Gogeon | Développement de l'interface, de l'API et du modèle; préparation des évaluations et livrables, d'après l'historique disponible du dépôt. |
-| Enzo Nguyen | Coéquipier du projet; contribution individuelle à préciser par le binôme, car elle n'est pas attribuable à partir de l'historique Git disponible. |
+| Noah Gogeon | Travail réalisé en binôme avec Enzo : interface, API, modèle, évaluations et livrables. |
+| Enzo Nguyen | Travail réalisé en binôme avec Noah : interface, API, modèle, évaluations et livrables. |
 
-**Référence :** projet P10 — IA as a Service avec FastAPI. Pour la remise,
-transmettre le SHA exact de la branche soumise avec `git rev-parse HEAD`.
+**Référence du projet choisi :** P10 - IA as a Service avec FastAPI. Le projet
+garde son titre **Brawlédiction**. Les deux étudiants ont travaillé ensemble
+sur le PC de Noah, sans répartition individuelle distincte des tâches.
+Pour la remise, transmettre le SHA exact de la branche soumise avec
+`git rev-parse HEAD`.
 
 ## Cahier des charges
 
@@ -218,9 +221,10 @@ pas présentées comme préenregistrées. Cette limite laisse G0 partiel.
 | G5 · Monitoring | **PASS** | `/metrics`, seuil de 1 %, [anomalie contrôlée et réaction](results/evidence/monitoring_smoke.json). |
 | G6 · Décision finale | **PASS** | [Conclusion d'ingénierie](docs/rapport.md), tableau KPI final et comparaison des ressources. |
 
-**Point à finaliser avant la remise :** confirmer avec Enzo sa contribution
-individuelle et compléter le tableau d'équipe ci-dessus. L'historique Git
-disponible ne permet pas de l'attribuer sans inventer.
+**Limite Docker :** le Dockerfile est fourni, mais l'image n'a pas été
+construite ni testée, Docker n'étant pas disponible sur le PC utilisé. Le
+projet et les mesures ont été vérifiés en exécution native; le guide n'impose
+pas de conteneur.
 
 ## Reproductibilité
 

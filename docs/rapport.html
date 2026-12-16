@@ -45,9 +45,9 @@
 <body>
   <section class="page cover">
     <div><div class="eyebrow">Projet P10 · IA as a Service</div><h1>Brawlédiction</h1><p class="subtitle">Prédiction du vainqueur d'un set Ranked Brawl Stars avec FastAPI</p></div>
-    <div class="decision" style="margin-bottom:4mm"><strong>Dépôt public GitHub</strong><p>https://github.com/Noahgog/architecture-ia-P10-GOGEON-NGUYEN</p></div>
+    <div class="decision" style="margin-bottom:4mm"><strong>Référence du projet choisi</strong><p>P10 - IA as a Service avec FastAPI</p><strong>Dépôt public GitHub</strong><p>https://github.com/Noahgog/architecture-ia-P10-GOGEON-NGUYEN</p></div>
     <div class="authors"><div><strong>Noah Gogeon</strong><span>ESEO</span></div><div style="text-align:right"><strong>Enzo Nguyen</strong><span>ESEO</span></div></div>
-    <p class="small">Les commits disponibles attribuent à Noah le développement du projet. La contribution individuelle d'Enzo reste à préciser par le binôme avant la remise.</p>
+    <p class="small">Travail réalisé en binôme sur le PC de Noah; les contributions aux développements, expérimentations et livrables sont collectives.</p>
   </section>
 
   <section class="page">
@@ -70,7 +70,7 @@
     </div>
     <div class="grid" style="margin-top:4mm">
       <div class="card"><h3>Dataset</h3><p>EliF77/brawlstars-ranked<br>Saison <code>season56</code></p><p class="small">Révision épinglée :<br><code>413456f142b8e9a14d96da65ab9e51a0e25ea922</code></p></div>
-      <div class="card"><h3>Séparation qualité</h3><p>80/20 stratifié<br><code>random_state=42</code></p>      <p>15 890 entraînement<br>3 973 test</p></div>
+      <div class="card"><h3>Séparation qualité</h3><p>80/20 stratifié<br><code>random_state=42</code></p><p>15 890 entraînement<br>3 973 test</p></div>
     </div>
     <div class="decision"><h3>Protocole de préparation</h3><p>Lecture en streaming après mélange borné et reproductible (tampon 10 000, seed 42); les 20 000 entrées consommées sont filtrées, puis 19 863 lignes sont conservées. Les classes sont équilibrées : 9 800 défaites et 10 063 victoires. Ce protocole ne constitue pas un tirage global aléatoire du dataset.</p></div>
   </section>
@@ -85,11 +85,11 @@
       <div class="card"><h3>Calcul</h3><p>CPU uniquement, float64, sans GPU/CUDA/FPGA. API et charge sur loopback.</p></div>
       <div class="card"><h3>Dépendances</h3><p>Datasets 3.2.0 · Requests 2.32.3 · psutil 6.1.1</p></div>
     </div>
-    <div class="decision"><h3>Architecture cible</h3><p>Formulaire navigateur → FastAPI → Pydantic → OneHotEncoder → LogisticRegression → JSON. Le CSV pilote l'entraînement au démarrage. Dockerfile disponible ; les mesures restent locales hors conteneur.</p></div>
+    <div class="decision"><h3>Architecture cible</h3><p>Formulaire navigateur → FastAPI → Pydantic → OneHotEncoder → LogisticRegression → JSON. Le CSV pilote l'entraînement au démarrage. Dockerfile fourni, mais image non construite ni testée car Docker n'était pas disponible sur le PC; mesures réalisées en exécution native.</p></div>
   </section>
 
   <section class="page">
-    <div class="eyebrow">04 · Baseline</div><h2>Qualité prédictive sur le holdout</h2>
+    <div class="eyebrow">04 · Baseline</div><h2>Baseline et solution retenue</h2>
     <table>
       <thead><tr><th>Modèle</th><th>Accuracy</th><th>Balanced accuracy</th><th>Précision</th><th>Rappel</th><th>F1</th><th>ROC-AUC</th></tr></thead>
       <tbody>
@@ -99,7 +99,7 @@
       </tbody>
     </table>
     <div class="grid" style="margin-top:5mm">
-      <div class="card"><h3>Baseline</h3><p>La classe majoritaire prédit toujours victoire ou défaite selon sa fréquence dans l'entraînement.</p></div>
+      <div class="card"><h3>Baseline majoritaire</h3><p>Elle obtient 50,00 % de balanced accuracy. La solution logistique retenue atteint 57,23 %, soit un gain de 7,23 points.</p></div>
       <div class="card"><h3>Comparaison</h3><p>La régression gagne 0,47 point de balanced accuracy et 1,65 point de ROC-AUC. La forêt n'améliore que légèrement le rappel.</p></div>
     </div>
   </section>
@@ -156,7 +156,7 @@
       <div class="card"><h3>G0 · Cadrage</h3><p><span class="partial">PARTIEL</span>. Les KPI ont été formalisés le 16/12/2026, après une campagne exploratoire.</p></div>
       <div class="card"><h3>G1 à G6</h3><p><span class="pass">PASS</span>. Baseline, profiling, variante, déploiement, monitoring et décision finale disposent de preuves dans le dépôt.</p></div>
     </div>
-    <div class="decision"><h3>À finaliser pour la remise</h3><p>La contribution individuelle d'Enzo n'est pas attribuable à partir de l'historique Git disponible; le binôme doit la préciser. Les cibles KPI ont été fixées après la première campagne, donc G0 reste partiel.</p></div>
+    <div class="decision"><h3>Limites de la validation</h3><p>Les contributions ont été réalisées collectivement par le binôme sur le PC de Noah. Les cibles KPI ont été fixées après la première campagne, donc G0 reste partiel. L'image Docker fournie n'a pas été construite ni testée.</p></div>
   </section>
 
   <section class="page">
