@@ -64,8 +64,8 @@ python -m scripts.evaluate_model --test-size 0.2 --random-state 42 --output resu
 ```
 
 Le rapport JSON comprend ces métriques pour le modèle actuel (régression
-logistique), une forêt aléatoire et une baseline Elo (l'équipe ayant l'Elo
-moyen supérieur gagne ; en cas d'égalité, l'équipe 2 gagne). Il expose aussi
+logistique), une forêt aléatoire et une baseline majoritaire (toujours prédire
+le résultat le plus fréquent dans les données d'entraînement). Il expose aussi
 les écarts entre les méthodes sur les mêmes exemples de test stratifiés. Le jeu
 de démarrage versionné est uniquement pédagogique ; ses métriques ne
 représentent pas la qualité du modèle sur des matchs réels.
@@ -77,8 +77,15 @@ Invoke-RestMethod `
   -Uri http://127.0.0.1:8000/predict `
   -Method Post `
   -ContentType "application/json" `
-  -Body '{"instances":[{"mode":"brawlBall","map":"Sneaky Fields","team_1_avg_elo":12.5,"team_2_avg_elo":11.0,"team_1_avg_power":11.0,"team_2_avg_power":11.0}]}'
+  -Body '{"instances":[{"mode":"brawlBall","map":"Sneaky Fields","team_1_brawlers":["shelly","colt","nita"],"team_2_brawlers":["el primo","poco","rosa"]}]}'
 ```
+
+Le formulaire répartit les 24 cartes de référence selon le mode sélectionné,
+affiche un portrait pour chaque brawler et demande le score Ranked de chaque
+joueur. Il calcule la moyenne de chaque équipe et affiche le badge du rang
+(Bronze, Argent, Or, Diamant, Mythique, Légendaire, Masters ou Pro). Les scores
+servent à l'affichage du rang ; le modèle prédit à partir du mode, de la carte
+et des six choix de brawlers.
 
 ## Benchmark
 

@@ -6,6 +6,11 @@ from pathlib import Path
 
 from app.brawl_model import BrawlMatch, build_model, predict_batch, read_training_data
 
+TRAINING_HEADER = (
+    "mode,map,team_1_brawler_1,team_1_brawler_2,team_1_brawler_3,"
+    "team_2_brawler_1,team_2_brawler_2,team_2_brawler_3,team_1_win\n"
+)
+
 
 class BrawlModelTests(unittest.TestCase):
     def test_predict_batch_returns_probability(self) -> None:
@@ -14,10 +19,8 @@ class BrawlModelTests(unittest.TestCase):
                 BrawlMatch(
                     mode="brawlBall",
                     map="Sneaky Fields",
-                    team_1_avg_elo=12.5,
-                    team_2_avg_elo=11.0,
-                    team_1_avg_power=11.0,
-                    team_2_avg_power=11.0,
+                    team_1_brawlers=("Shelly", "Colt", "Nita"),
+                    team_2_brawlers=("El Primo", "Poco", "Rosa"),
                 )
             ]
         )
@@ -34,27 +37,25 @@ class BrawlModelTests(unittest.TestCase):
             with self.assertRaises(FileNotFoundError):
                 build_model(missing_path)
 
-    def test_training_data_rejects_non_finite_features(self) -> None:
+    def test_training_data_rejects_empty_brawler_names(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory) / "invalid.csv"
             path.write_text(
-                "mode,map,team_1_avg_elo,team_2_avg_elo,"
-                "team_1_avg_power,team_2_avg_power,team_1_win\n"
-                "brawlBall,Map,NaN,10,11,11,1\n"
-                "gemGrab,Map,10,11,11,11,0\n",
+                TRAINING_HEADER
+                + "brawlBall,Map,,Colt,Nita,El Primo,Poco,Rosa,1\n"
+                + "gemGrab,Map,Shelly,Colt,Nita,El Primo,Poco,Rosa,0\n",
                 encoding="utf-8",
             )
 
-            with self.assertRaisesRegex(ValueError, "non-finite"):
+            with self.assertRaisesRegex(ValueError, "empty category"):
                 read_training_data(path)
 
     def test_training_data_requires_binary_labels_and_required_columns(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory) / "invalid.csv"
             path.write_text(
-                "mode,map,team_1_avg_elo,team_2_avg_elo,"
-                "team_1_avg_power,team_2_avg_power,team_1_win\n"
-                "brawlBall,Map,10,10,11,11,2\n",
+                TRAINING_HEADER
+                + "brawlBall,Map,Shelly,Colt,Nita,El Primo,Poco,Rosa,2\n",
                 encoding="utf-8",
             )
             with self.assertRaisesRegex(ValueError, "label outside 0 and 1"):

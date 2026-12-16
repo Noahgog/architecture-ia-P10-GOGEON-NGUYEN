@@ -12,11 +12,11 @@ flowchart LR
 
 ## Baseline Brawl Stars
 
-- modèle : `ColumnTransformer` avec `OneHotEncoder` pour le mode et la carte,
-  `StandardScaler` pour les agrégats numériques, puis `LogisticRegression` ;
+- modèle : `OneHotEncoder` pour le mode, la carte et les six brawlers, puis
+  `LogisticRegression` ;
 - service : un processus Uvicorn, endpoint synchrone `/predict` ;
-- données : lignes du dataset ranked Hugging Face, agrégées par équipe
-  (Elo et niveau de pouvoir moyens) ;
+- données : lignes du dataset ranked Hugging Face avec mode, carte, six brawlers
+  et résultat du set ;
 - protocole : mêmes entrées, mêmes tailles de batch, répétitions identiques ;
 - mesures : médiane, p95, throughput, erreurs et overhead API ;
 - charge : exécution séquentielle par défaut, avec un niveau de concurrence
@@ -27,21 +27,19 @@ flowchart LR
   readiness, avec verrou pour éviter plusieurs initialisations concurrentes.
 - qualité : `scripts/evaluate_model.py` partage le pipeline d'inférence et
   produit des métriques sur un jeu de test stratifié, sans entraîner sur les
-  exemples évalués ; il compare aussi une forêt aléatoire et une baseline Elo
-  simple sur les mêmes exemples réservés au test ;
-- validation des données : colonnes requises, catégories non vides, valeurs
-  numériques finies et labels binaires sont vérifiés avant l'entraînement.
+  exemples évalués ; il compare aussi une forêt aléatoire et une baseline
+  majoritaire sur les mêmes exemples réservés au test ;
+- validation des données : colonnes requises, catégories non vides et labels
+  binaires sont vérifiés avant l'entraînement.
 - supervision : `/metrics` expose les latences p50/p95/p99 des 1 000 dernières
   prédictions réussies au maximum ; le benchmark capture aussi les mêmes
   percentiles et les versions logicielles de l'environnement client.
 
 ## Préparation des données
 
-`python -m scripts.prepare_brawl_data --limit 100000` télécharge uniquement un
-échantillon reproductible du split `season55` et produit le CSV consommé par le
-modèle. Les noms des brawlers sont conservés dans le dataset source mais cette
-première base ne les encode pas encore ; ils constituent une extension prévue
-pour mesurer l'impact de la dimension catégorielle.
+`python -m scripts.prepare_brawl_data --limit 100000` télécharge un échantillon
+du split `season56` et produit le CSV consommé par le modèle, en conservant les
+six choix de brawlers et en déduisant le vainqueur du résultat du set.
 
 ## Évaluation du modèle
 

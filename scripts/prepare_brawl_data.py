@@ -11,10 +11,7 @@ from datasets import load_dataset
 OUTPUT_COLUMNS = [
     "mode",
     "map",
-    "team_1_avg_elo",
-    "team_2_avg_elo",
-    "team_1_avg_power",
-    "team_2_avg_power",
+    *(f"team_{team}_brawler_{slot}" for team in (1, 2) for slot in (1, 2, 3)),
     "team_1_win",
 ]
 
@@ -25,22 +22,50 @@ def parse_args() -> argparse.Namespace:
     )
     parser.add_argument("--limit", type=int, default=100_000)
     parser.add_argument("--output", default="data/brawlstars_ranked_sample.csv")
-    parser.add_argument("--split", default="season55")
+    parser.add_argument("--season", default="season56")
     return parser.parse_args()
 
 
-def average(values: list[float]) -> float:
-    return sum(values) / len(values)
+def team_1_won(record: object) -> int | None:
+    outcomes = str(record).split("-")
+    if not outcomes or any(outcome not in {"T1", "T2"} for outcome in outcomes):
+        return None
+
+    team_1_wins = outcomes.count("T1")
+    team_2_wins = outcomes.count("T2")
+    if team_1_wins == team_2_wins:
+        return None
+    return int(team_1_wins > team_2_wins)
+
+
+def prepare_row(source: dict[str, object]) -> dict[str, object] | None:
+    label = team_1_won(source.get("record"))
+    if label is None:
+        return None
+
+    row: dict[str, object] = {
+        "mode": source["mode"],
+        "map": source["map"],
+        "team_1_win": label,
+    }
+    for team in (1, 2):
+        for slot in range(3):
+            name = str(source[f"t{team}_b{slot}_name"]).strip()
+            if not name:
+                return None
+            row[f"team_{team}_brawler_{slot + 1}"] = name
+    return row
 
 
 def main() -> None:
     args = parse_args()
-    if args.limit < 2:
-        raise ValueError("--limit doit être supérieur ou égal à 2")
+    if args.limit < 1:
+        raise ValueError("--limit doit être positif")
 
     dataset = load_dataset(
         "EliF77/brawlstars-ranked",
-        split=args.split,
+        args.season,
+        split="train",
         streaming=True,
     )
     output = Path(args.output)
@@ -48,33 +73,9 @@ def main() -> None:
 
     rows: list[dict[str, object]] = []
     for source in itertools.islice(dataset, args.limit):
-        record = str(source["record"])
-        if not record.startswith(("T1", "T2")):
-            continue
-
-        team_1_elos = [
-            float(source[f"t1_b{i}_elo"]) for i in range(3)
-        ]
-        team_2_elos = [
-            float(source[f"t2_b{i}_elo"]) for i in range(3)
-        ]
-        team_1_powers = [
-            float(source[f"t1_b{i}_power"]) for i in range(3)
-        ]
-        team_2_powers = [
-            float(source[f"t2_b{i}_power"]) for i in range(3)
-        ]
-        rows.append(
-            {
-                "mode": source["mode"],
-                "map": source["map"],
-                "team_1_avg_elo": average(team_1_elos),
-                "team_2_avg_elo": average(team_2_elos),
-                "team_1_avg_power": average(team_1_powers),
-                "team_2_avg_power": average(team_2_powers),
-                "team_1_win": int(record.startswith("T1")),
-            }
-        )
+        row = prepare_row(source)
+        if row is not None:
+            rows.append(row)
 
     if len({row["team_1_win"] for row in rows}) < 2:
         raise ValueError("L'échantillon préparé ne contient pas les deux classes")

@@ -15,6 +15,7 @@ from sklearn.metrics import (
     recall_score,
     roc_auc_score,
 )
+from sklearn.dummy import DummyClassifier
 from sklearn.model_selection import train_test_split
 
 from app.brawl_model import (
@@ -97,14 +98,23 @@ def evaluate_model(
     forest_positive_probabilities = random_forest.predict_proba(test_rows)[
         :, forest_positive_class_index
     ]
-    elo_differences = [float(row[2]) - float(row[3]) for row in test_rows]
-    elo_predictions = [int(difference > 0) for difference in elo_differences]
+    majority_baseline = DummyClassifier(strategy="most_frequent")
+    majority_baseline.fit(train_rows, train_labels)
+    majority_labels = majority_baseline.predict(test_rows)
+    majority_positive_class_index = list(majority_baseline.classes_).index(1)
+    majority_positive_probabilities = majority_baseline.predict_proba(test_rows)[
+        :, majority_positive_class_index
+    ]
     model_metrics = classification_metrics(
         test_labels,
         [int(label) for label in predicted_labels],
         [float(score) for score in positive_probabilities],
     )
-    elo_metrics = classification_metrics(test_labels, elo_predictions, elo_differences)
+    majority_metrics = classification_metrics(
+        test_labels,
+        [int(label) for label in majority_labels],
+        [float(score) for score in majority_positive_probabilities],
+    )
     forest_metrics = classification_metrics(
         test_labels,
         [int(label) for label in forest_labels],
@@ -138,15 +148,12 @@ def evaluate_model(
             metric: forest_metrics[metric] - model_metrics[metric]
             for metric in comparable_metrics
         },
-        "elo_baseline": {
-            "rule": (
-                "Predict team 1 when its average Elo is strictly higher; "
-                "ties predict team 2."
-            ),
-            "metrics": elo_metrics,
+        "majority_baseline": {
+            "rule": "Always predict the most frequent result in the training split.",
+            "metrics": majority_metrics,
         },
-        "model_minus_elo_baseline": {
-            metric: model_metrics[metric] - elo_metrics[metric]
+        "model_minus_majority_baseline": {
+            metric: model_metrics[metric] - majority_metrics[metric]
             for metric in comparable_metrics
         },
     }

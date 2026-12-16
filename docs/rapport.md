@@ -3,8 +3,7 @@
 ## Sujet retenu
 
 Prédire la victoire de l'équipe 1 avant un match classé de Brawl Stars à partir
-du mode, de la carte et des agrégats d'Elo et de niveau de pouvoir des deux
-équipes. Le dataset source est
+du mode, de la carte et des trois brawlers de chaque équipe. Le dataset source est
 [EliF77/brawlstars-ranked](https://huggingface.co/datasets/EliF77/brawlstars-ranked).
 
 La base utilise un échantillon CSV local pour démarrer rapidement. Les résultats
@@ -38,7 +37,7 @@ processus client qui génère la charge, et non le serveur API.
 Évaluer d'abord les variantes avec
 `python -m scripts.evaluate_model --test-size 0.2 --random-state 42`. Reporter
 les métriques de classification de la régression logistique, de la forêt
-aléatoire et de la baseline Elo du JSON, ainsi que leurs écarts, en précisant
+aléatoire et de la baseline majoritaire du JSON, ainsi que leurs écarts, en précisant
 le fichier de données et les paramètres de séparation. Toutes les variantes
 sont évaluées sur le même jeu de test. Compléter la comparaison par les mesures
 de latence du benchmark API ; ne pas interpréter les métriques du petit

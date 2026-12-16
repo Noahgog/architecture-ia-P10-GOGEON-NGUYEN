@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 import csv
-import math
 import os
 from dataclasses import dataclass
 from pathlib import Path
@@ -13,7 +12,7 @@ from sklearn.compose import ColumnTransformer
 from sklearn.ensemble import RandomForestClassifier
 from sklearn.linear_model import LogisticRegression
 from sklearn.pipeline import Pipeline
-from sklearn.preprocessing import OneHotEncoder, StandardScaler
+from sklearn.preprocessing import OneHotEncoder
 
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
@@ -24,18 +23,26 @@ DATA_PATH = Path(
     )
 )
 
-CATEGORICAL_FEATURES = [0, 1]
-NUMERIC_FEATURES = [2, 3, 4, 5]
+CATEGORICAL_FEATURES = list(range(8))
+
+MATCH_COLUMNS = [
+    "mode",
+    "map",
+    "team_1_brawler_1",
+    "team_1_brawler_2",
+    "team_1_brawler_3",
+    "team_2_brawler_1",
+    "team_2_brawler_2",
+    "team_2_brawler_3",
+]
 
 
 @dataclass(frozen=True)
 class BrawlMatch:
     mode: str
     map: str
-    team_1_avg_elo: float
-    team_2_avg_elo: float
-    team_1_avg_power: float
-    team_2_avg_power: float
+    team_1_brawlers: tuple[str, str, str]
+    team_2_brawlers: tuple[str, str, str]
 
 
 @dataclass(frozen=True)
@@ -55,15 +62,7 @@ def read_training_data(path: Path) -> tuple[list[list[object]], list[int]]:
     labels: list[int] = []
     with path.open(newline="", encoding="utf-8") as file:
         reader = csv.DictReader(file)
-        required_columns = {
-            "mode",
-            "map",
-            "team_1_avg_elo",
-            "team_2_avg_elo",
-            "team_1_avg_power",
-            "team_2_avg_power",
-            "team_1_win",
-        }
+        required_columns = {*MATCH_COLUMNS, "team_1_win"}
         missing_columns = required_columns - set(reader.fieldnames or [])
         if missing_columns:
             raise ValueError(
@@ -77,11 +76,9 @@ def read_training_data(path: Path) -> tuple[list[list[object]], list[int]]:
             try:
                 mode = row["mode"].strip()
                 map_name = row["map"].strip()
-                numeric_features = [
-                    float(row["team_1_avg_elo"]),
-                    float(row["team_2_avg_elo"]),
-                    float(row["team_1_avg_power"]),
-                    float(row["team_2_avg_power"]),
+                brawlers = [
+                    row[column].strip().casefold()
+                    for column in MATCH_COLUMNS[2:]
                 ]
                 label = int(row["team_1_win"])
             except (AttributeError, TypeError, ValueError) as error:
@@ -89,14 +86,9 @@ def read_training_data(path: Path) -> tuple[list[list[object]], list[int]]:
                     f"Training data row {line_number} contains invalid values"
                 ) from error
 
-            if not mode or not map_name:
+            if not mode or not map_name or not all(brawlers):
                 raise ValueError(
-                    f"Training data row {line_number} has an empty mode or map"
-                )
-            if not all(math.isfinite(value) for value in numeric_features):
-                raise ValueError(
-                    f"Training data row {line_number} contains "
-                    "non-finite numeric values"
+                    f"Training data row {line_number} has an empty category"
                 )
             if label not in (0, 1):
                 raise ValueError(
@@ -107,7 +99,7 @@ def read_training_data(path: Path) -> tuple[list[list[object]], list[int]]:
                 [
                     mode,
                     map_name,
-                    *numeric_features,
+                    *brawlers,
                 ]
             )
             labels.append(label)
@@ -120,15 +112,9 @@ def _build_preprocessor() -> ColumnTransformer:
     return ColumnTransformer(
         [
             (
-                "numeric",
-                StandardScaler(),
-                NUMERIC_FEATURES,
-            ),
-            (
                 "categorical",
                 OneHotEncoder(
                     handle_unknown="ignore",
-                    sparse_output=False,
                 ),
                 CATEGORICAL_FEATURES,
             ),
@@ -198,10 +184,8 @@ def predict_batch(
             [
                 instance.mode,
                 instance.map,
-                instance.team_1_avg_elo,
-                instance.team_2_avg_elo,
-                instance.team_1_avg_power,
-                instance.team_2_avg_power,
+                *(brawler.casefold() for brawler in instance.team_1_brawlers),
+                *(brawler.casefold() for brawler in instance.team_2_brawlers),
             ]
             for instance in instances
         ]

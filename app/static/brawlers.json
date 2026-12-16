@@ -1,0 +1,441 @@
+{
+  "source": "https://api.brawlapi.com/v1/brawlers",
+  "brawlers": [
+    {
+      "name": "8-Bit",
+      "image_url": "https://cdn.brawlify.com/brawlers/borderless/16000027.png"
+    },
+    {
+      "name": "Alli",
+      "image_url": "https://cdn.brawlify.com/brawlers/borderless/16000095.png"
+    },
+    {
+      "name": "Amber",
+      "image_url": "https://cdn.brawlify.com/brawlers/borderless/16000040.png"
+    },
+    {
+      "name": "Angelo",
+      "image_url": "https://cdn.brawlify.com/brawlers/borderless/16000079.png"
+    },
+    {
+      "name": "Ash",
+      "image_url": "https://cdn.brawlify.com/brawlers/borderless/16000051.png"
+    },
+    {
+      "name": "Barley",
+      "image_url": "https://cdn.brawlify.com/brawlers/borderless/16000006.png"
+    },
+    {
+      "name": "Bea",
+      "image_url": "https://cdn.brawlify.com/brawlers/borderless/16000029.png"
+    },
+    {
+      "name": "Belle",
+      "image_url": "https://cdn.brawlify.com/brawlers/borderless/16000046.png"
+    },
+    {
+      "name": "Berry",
+      "image_url": "https://cdn.brawlify.com/brawlers/borderless/16000082.png"
+    },
+    {
+      "name": "Bibi",
+      "image_url": "https://cdn.brawlify.com/brawlers/borderless/16000026.png"
+    },
+    {
+      "name": "Bo",
+      "image_url": "https://cdn.brawlify.com/brawlers/borderless/16000014.png"
+    },
+    {
+      "name": "Bolt",
+      "image_url": "https://cdn.brawlify.com/brawlers/borderless/16000106.png"
+    },
+    {
+      "name": "Bonnie",
+      "image_url": "https://cdn.brawlify.com/brawlers/borderless/16000058.png"
+    },
+    {
+      "name": "Brock",
+      "image_url": "https://cdn.brawlify.com/brawlers/borderless/16000003.png"
+    },
+    {
+      "name": "Bull",
+      "image_url": "https://cdn.brawlify.com/brawlers/borderless/16000002.png"
+    },
+    {
+      "name": "Buster",
+      "image_url": "https://cdn.brawlify.com/brawlers/borderless/16000062.png"
+    },
+    {
+      "name": "Buzz",
+      "image_url": "https://cdn.brawlify.com/brawlers/borderless/16000049.png"
+    },
+    {
+      "name": "Buzz Lightyear",
+      "image_url": "https://cdn.brawlify.com/brawlers/borderless/16000088.png"
+    },
+    {
+      "name": "Byron",
+      "image_url": "https://cdn.brawlify.com/brawlers/borderless/16000042.png"
+    },
+    {
+      "name": "Carl",
+      "image_url": "https://cdn.brawlify.com/brawlers/borderless/16000025.png"
+    },
+    {
+      "name": "Charlie",
+      "image_url": "https://cdn.brawlify.com/brawlers/borderless/16000074.png"
+    },
+    {
+      "name": "Chester",
+      "image_url": "https://cdn.brawlify.com/brawlers/borderless/16000063.png"
+    },
+    {
+      "name": "Chuck",
+      "image_url": "https://cdn.brawlify.com/brawlers/borderless/16000073.png"
+    },
+    {
+      "name": "Clancy",
+      "image_url": "https://cdn.brawlify.com/brawlers/borderless/16000083.png"
+    },
+    {
+      "name": "Colette",
+      "image_url": "https://cdn.brawlify.com/brawlers/borderless/16000039.png"
+    },
+    {
+      "name": "Colt",
+      "image_url": "https://cdn.brawlify.com/brawlers/borderless/16000001.png"
+    },
+    {
+      "name": "Cordelius",
+      "image_url": "https://cdn.brawlify.com/brawlers/borderless/16000070.png"
+    },
+    {
+      "name": "Cosmo",
+      "image_url": "https://cdn.brawlify.com/brawlers/borderless/16000109.png"
+    },
+    {
+      "name": "Crow",
+      "image_url": "https://cdn.brawlify.com/brawlers/borderless/16000012.png"
+    },
+    {
+      "name": "Damian",
+      "image_url": "https://cdn.brawlify.com/brawlers/borderless/16000104.png"
+    },
+    {
+      "name": "Darryl",
+      "image_url": "https://cdn.brawlify.com/brawlers/borderless/16000018.png"
+    },
+    {
+      "name": "Doug",
+      "image_url": "https://cdn.brawlify.com/brawlers/borderless/16000071.png"
+    },
+    {
+      "name": "Draco",
+      "image_url": "https://cdn.brawlify.com/brawlers/borderless/16000080.png"
+    },
+    {
+      "name": "Dynamike",
+      "image_url": "https://cdn.brawlify.com/brawlers/borderless/16000009.png"
+    },
+    {
+      "name": "Edgar",
+      "image_url": "https://cdn.brawlify.com/brawlers/borderless/16000043.png"
+    },
+    {
+      "name": "El Primo",
+      "image_url": "https://cdn.brawlify.com/brawlers/borderless/16000010.png"
+    },
+    {
+      "name": "Emz",
+      "image_url": "https://cdn.brawlify.com/brawlers/borderless/16000030.png"
+    },
+    {
+      "name": "Eve",
+      "image_url": "https://cdn.brawlify.com/brawlers/borderless/16000056.png"
+    },
+    {
+      "name": "Fang",
+      "image_url": "https://cdn.brawlify.com/brawlers/borderless/16000054.png"
+    },
+    {
+      "name": "Finx",
+      "image_url": "https://cdn.brawlify.com/brawlers/borderless/16000092.png"
+    },
+    {
+      "name": "Frank",
+      "image_url": "https://cdn.brawlify.com/brawlers/borderless/16000020.png"
+    },
+    {
+      "name": "Gale",
+      "image_url": "https://cdn.brawlify.com/brawlers/borderless/16000035.png"
+    },
+    {
+      "name": "Gene",
+      "image_url": "https://cdn.brawlify.com/brawlers/borderless/16000021.png"
+    },
+    {
+      "name": "Gigi",
+      "image_url": "https://cdn.brawlify.com/brawlers/borderless/16000100.png"
+    },
+    {
+      "name": "Glowy",
+      "image_url": "https://cdn.brawlify.com/brawlers/borderless/16000101.png"
+    },
+    {
+      "name": "Gray",
+      "image_url": "https://cdn.brawlify.com/brawlers/borderless/16000064.png"
+    },
+    {
+      "name": "Griff",
+      "image_url": "https://cdn.brawlify.com/brawlers/borderless/16000050.png"
+    },
+    {
+      "name": "Grom",
+      "image_url": "https://cdn.brawlify.com/brawlers/borderless/16000048.png"
+    },
+    {
+      "name": "Gus",
+      "image_url": "https://cdn.brawlify.com/brawlers/borderless/16000061.png"
+    },
+    {
+      "name": "Hank",
+      "image_url": "https://cdn.brawlify.com/brawlers/borderless/16000069.png"
+    },
+    {
+      "name": "Jacky",
+      "image_url": "https://cdn.brawlify.com/brawlers/borderless/16000034.png"
+    },
+    {
+      "name": "Jae-Yong",
+      "image_url": "https://cdn.brawlify.com/brawlers/borderless/16000093.png"
+    },
+    {
+      "name": "Janet",
+      "image_url": "https://cdn.brawlify.com/brawlers/borderless/16000057.png"
+    },
+    {
+      "name": "Jessie",
+      "image_url": "https://cdn.brawlify.com/brawlers/borderless/16000007.png"
+    },
+    {
+      "name": "Juju",
+      "image_url": "https://cdn.brawlify.com/brawlers/borderless/16000087.png"
+    },
+    {
+      "name": "Kaze",
+      "image_url": "https://cdn.brawlify.com/brawlers/borderless/16000094.png"
+    },
+    {
+      "name": "Kenji",
+      "image_url": "https://cdn.brawlify.com/brawlers/borderless/16000085.png"
+    },
+    {
+      "name": "Kit",
+      "image_url": "https://cdn.brawlify.com/brawlers/borderless/16000076.png"
+    },
+    {
+      "name": "Larry & Lawrie",
+      "image_url": "https://cdn.brawlify.com/brawlers/borderless/16000077.png"
+    },
+    {
+      "name": "Leon",
+      "image_url": "https://cdn.brawlify.com/brawlers/borderless/16000023.png"
+    },
+    {
+      "name": "Lily",
+      "image_url": "https://cdn.brawlify.com/brawlers/borderless/16000081.png"
+    },
+    {
+      "name": "Lola",
+      "image_url": "https://cdn.brawlify.com/brawlers/borderless/16000053.png"
+    },
+    {
+      "name": "Lou",
+      "image_url": "https://cdn.brawlify.com/brawlers/borderless/16000041.png"
+    },
+    {
+      "name": "Lumi",
+      "image_url": "https://cdn.brawlify.com/brawlers/borderless/16000091.png"
+    },
+    {
+      "name": "Maisie",
+      "image_url": "https://cdn.brawlify.com/brawlers/borderless/16000068.png"
+    },
+    {
+      "name": "Mandy",
+      "image_url": "https://cdn.brawlify.com/brawlers/borderless/16000065.png"
+    },
+    {
+      "name": "Max",
+      "image_url": "https://cdn.brawlify.com/brawlers/borderless/16000032.png"
+    },
+    {
+      "name": "Meeple",
+      "image_url": "https://cdn.brawlify.com/brawlers/borderless/16000089.png"
+    },
+    {
+      "name": "Meg",
+      "image_url": "https://cdn.brawlify.com/brawlers/borderless/16000052.png"
+    },
+    {
+      "name": "Melodie",
+      "image_url": "https://cdn.brawlify.com/brawlers/borderless/16000078.png"
+    },
+    {
+      "name": "Mico",
+      "image_url": "https://cdn.brawlify.com/brawlers/borderless/16000075.png"
+    },
+    {
+      "name": "Mina",
+      "image_url": "https://cdn.brawlify.com/brawlers/borderless/16000097.png"
+    },
+    {
+      "name": "Moe",
+      "image_url": "https://cdn.brawlify.com/brawlers/borderless/16000084.png"
+    },
+    {
+      "name": "Mortis",
+      "image_url": "https://cdn.brawlify.com/brawlers/borderless/16000011.png"
+    },
+    {
+      "name": "Mr. P",
+      "image_url": "https://cdn.brawlify.com/brawlers/borderless/16000031.png"
+    },
+    {
+      "name": "Najia",
+      "image_url": "https://cdn.brawlify.com/brawlers/borderless/16000103.png"
+    },
+    {
+      "name": "Nani",
+      "image_url": "https://cdn.brawlify.com/brawlers/borderless/16000036.png"
+    },
+    {
+      "name": "Nita",
+      "image_url": "https://cdn.brawlify.com/brawlers/borderless/16000008.png"
+    },
+    {
+      "name": "Nori",
+      "image_url": "https://cdn.brawlify.com/brawlers/borderless/16000107.png"
+    },
+    {
+      "name": "Ollie",
+      "image_url": "https://cdn.brawlify.com/brawlers/borderless/16000090.png"
+    },
+    {
+      "name": "Otis",
+      "image_url": "https://cdn.brawlify.com/brawlers/borderless/16000059.png"
+    },
+    {
+      "name": "Pam",
+      "image_url": "https://cdn.brawlify.com/brawlers/borderless/16000016.png"
+    },
+    {
+      "name": "Pearl",
+      "image_url": "https://cdn.brawlify.com/brawlers/borderless/16000072.png"
+    },
+    {
+      "name": "Penny",
+      "image_url": "https://cdn.brawlify.com/brawlers/borderless/16000019.png"
+    },
+    {
+      "name": "Pierce",
+      "image_url": "https://cdn.brawlify.com/brawlers/borderless/16000099.png"
+    },
+    {
+      "name": "Piper",
+      "image_url": "https://cdn.brawlify.com/brawlers/borderless/16000015.png"
+    },
+    {
+      "name": "Poco",
+      "image_url": "https://cdn.brawlify.com/brawlers/borderless/16000013.png"
+    },
+    {
+      "name": "R-T",
+      "image_url": "https://cdn.brawlify.com/brawlers/borderless/16000066.png"
+    },
+    {
+      "name": "Rico",
+      "image_url": "https://cdn.brawlify.com/brawlers/borderless/16000004.png"
+    },
+    {
+      "name": "Rosa",
+      "image_url": "https://cdn.brawlify.com/brawlers/borderless/16000024.png"
+    },
+    {
+      "name": "Ruffs",
+      "image_url": "https://cdn.brawlify.com/brawlers/borderless/16000044.png"
+    },
+    {
+      "name": "Sam",
+      "image_url": "https://cdn.brawlify.com/brawlers/borderless/16000060.png"
+    },
+    {
+      "name": "Sandy",
+      "image_url": "https://cdn.brawlify.com/brawlers/borderless/16000028.png"
+    },
+    {
+      "name": "Shade",
+      "image_url": "https://cdn.brawlify.com/brawlers/borderless/16000086.png"
+    },
+    {
+      "name": "Shelly",
+      "image_url": "https://cdn.brawlify.com/brawlers/borderless/16000000.png"
+    },
+    {
+      "name": "Sirius",
+      "image_url": "https://cdn.brawlify.com/brawlers/borderless/16000102.png"
+    },
+    {
+      "name": "Spike",
+      "image_url": "https://cdn.brawlify.com/brawlers/borderless/16000005.png"
+    },
+    {
+      "name": "Sprout",
+      "image_url": "https://cdn.brawlify.com/brawlers/borderless/16000037.png"
+    },
+    {
+      "name": "Squeak",
+      "image_url": "https://cdn.brawlify.com/brawlers/borderless/16000047.png"
+    },
+    {
+      "name": "Starr Nova",
+      "image_url": "https://cdn.brawlify.com/brawlers/borderless/16000105.png"
+    },
+    {
+      "name": "Stu",
+      "image_url": "https://cdn.brawlify.com/brawlers/borderless/16000045.png"
+    },
+    {
+      "name": "Surge",
+      "image_url": "https://cdn.brawlify.com/brawlers/borderless/16000038.png"
+    },
+    {
+      "name": "Tara",
+      "image_url": "https://cdn.brawlify.com/brawlers/borderless/16000017.png"
+    },
+    {
+      "name": "Tick",
+      "image_url": "https://cdn.brawlify.com/brawlers/borderless/16000022.png"
+    },
+    {
+      "name": "Trunk",
+      "image_url": "https://cdn.brawlify.com/brawlers/borderless/16000096.png"
+    },
+    {
+      "name": "Vince",
+      "image_url": "https://cdn.brawlify.com/brawlers/borderless/16000110.png"
+    },
+    {
+      "name": "Wendy",
+      "image_url": "https://cdn.brawlify.com/brawlers/borderless/16000108.png"
+    },
+    {
+      "name": "Willow",
+      "image_url": "https://cdn.brawlify.com/brawlers/borderless/16000067.png"
+    },
+    {
+      "name": "Ziggy",
+      "image_url": "https://cdn.brawlify.com/brawlers/borderless/16000098.png"
+    }
+  ]
+}

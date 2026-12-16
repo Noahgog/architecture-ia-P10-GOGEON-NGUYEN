@@ -36,10 +36,8 @@ def parse_args() -> argparse.Namespace:
 SAMPLE = BrawlMatch(
     mode="brawlBall",
     map="Sneaky Fields",
-    team_1_avg_elo=12.5,
-    team_2_avg_elo=11.0,
-    team_1_avg_power=11.0,
-    team_2_avg_power=11.0,
+    team_1_brawlers=("Shelly", "Colt", "Nita"),
+    team_2_brawlers=("El Primo", "Poco", "Rosa"),
 )
 
 
