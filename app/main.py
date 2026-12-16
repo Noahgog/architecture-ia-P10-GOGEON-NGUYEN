@@ -135,6 +135,7 @@ _HOME_PAGE = """<!doctype html>
     <section class="guide" aria-labelledby="guide-title">
       <h2 id="guide-title">Choisis :</h2>
       <ol>
+        <li>Le mode</li>
         <li>La carte</li>
         <li>Les 6 brawlers</li>
         <li>Le score moyen en ranked</li>
@@ -178,7 +179,7 @@ _HOME_PAGE = """<!doctype html>
           </div>
         </div>
       </fieldset>
-      <p class="model-note">Le score moyen sert à afficher le rang. La prédiction s’appuie sur le mode, la carte et les six brawlers.</p>
+      <p class="model-note">Le score Ranked moyen est affiché à titre indicatif et ne participe pas à la prédiction, qui se base sur le mode, la carte et les six brawlers.</p>
       <p id="brawlers-status" class="model-note" role="status">Chargement des brawlers…</p>
       <button id="submit-button" type="submit" disabled>Chargement des brawlers…</button>
     </form>

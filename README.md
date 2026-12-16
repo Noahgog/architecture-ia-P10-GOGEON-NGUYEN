@@ -83,9 +83,9 @@ Invoke-RestMethod `
 Le formulaire répartit les 24 cartes de référence selon le mode sélectionné,
 affiche un portrait pour chaque brawler et demande le score Ranked de chaque
 joueur. Il calcule la moyenne de chaque équipe et affiche le badge du rang
-(Bronze, Argent, Or, Diamant, Mythique, Légendaire, Masters ou Pro). Les scores
-servent à l'affichage du rang ; le modèle prédit à partir du mode, de la carte
-et des six choix de brawlers.
+(Bronze, Argent, Or, Diamant, Mythique, Légendaire, Masters ou Pro). Le score
+Ranked moyen est fourni à titre indicatif et ne participe pas à la prédiction,
+qui utilise le mode, la carte et les six choix de brawlers.
 
 ## Benchmark
 
