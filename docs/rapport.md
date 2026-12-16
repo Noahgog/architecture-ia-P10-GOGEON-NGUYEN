@@ -2,6 +2,8 @@
 
 **Noah Gogeon & Enzo Nguyen — ESEO**
 
+**Dépôt public GitHub :** https://github.com/Noahgog/architecture-ia-P10-GOGEON-NGUYEN
+
 ## 01. Produit
 
 Brawlédiction prédit l'équipe gagnante d'un set Ranked à partir du mode, de la carte et des six brawlers. Le client envoie une requête `POST /predict`, FastAPI valide les données, le pipeline encode les catégories, puis la régression logistique renvoie l'équipe prédite, sa confiance et la latence.

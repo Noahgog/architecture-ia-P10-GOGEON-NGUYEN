@@ -1,5 +1,7 @@
 # Brawlédiction — P10, IA as a Service avec FastAPI
 
+**Dépôt public du projet :** https://github.com/Noahgog/architecture-ia-P10-GOGEON-NGUYEN
+
 Projet final ESEO Architectures de l'IA · 2026–2027 · remise Moodle avant le
 10 janvier 2027 à 23h59. Ce dépôt étudie le compromis entre qualité
 prédictive, latence, débit, mémoire et simplicité d'un service de prédiction
