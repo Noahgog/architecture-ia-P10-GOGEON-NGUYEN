@@ -51,11 +51,11 @@ flowchart LR
   batterie. L'Apple M5 secteur est la référence de développement; l'Intel
   secteur est la comparaison à alimentation identique. API et benchmark
   s'exécutent sur le même hôte via loopback.
-- **Résultats C1/B1 sur secteur :** Mac p95 2,0307 ms, 556,5097 req/s et pic
-  RSS 172,86 MiB; Intel p95 32,7506 ms, 59,2478 req/s et RSS 182,91 MiB.
+- **Résultats C1/B1 sur secteur :** Mac p95 2,03 ms, 557 req/s et pic
+  RSS 172,86 MiB; Intel p95 32,75 ms, 59 req/s et RSS 182,91 MiB.
   Les deux cibles fonctionnelles (p95 ≤ 20 ms, débit ≥ 200 req/s) sont donc
   atteintes sur le Mac, mais pas sur l'Intel. Sur le Mac le débit C4/B1 est
-  775,9405 req/s; sur l'Intel il est 258,3846 req/s.
+  776 req/s; sur l'Intel il est 258 req/s.
 - **Queue de transport :** la part des requêtes avec
   `api_ms − server_ms > 15 ms` est 0 % en Mac C1 et 0,03 % en Mac C4 sur
   secteur, contre 42,53 % en Intel C1 et 28,80 % en Intel C4. La cause exacte

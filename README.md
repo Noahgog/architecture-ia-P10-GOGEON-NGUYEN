@@ -264,7 +264,11 @@ l'effet de l'alimentation sur chaque machine. Toutes les preuves sont séparées
 Le protocole, les tableaux et la conclusion sont dans
 [`docs/rapport.md`](docs/rapport.md).
 
-![Décomposition de la latence /predict](docs/benchmark_overhead.svg)
+![Décomposition de la latence /predict sur Apple M5, secteur](docs/benchmark_overhead_mac.svg)
+
+Même décomposition sur l'Intel Windows : [secteur](docs/benchmark_overhead.svg),
+[batterie](docs/benchmark_overhead_batterie.svg) ; Apple M5 sur batterie :
+[figure](docs/benchmark_overhead_mac_batterie.svg).
 
 ## KPI et gates ESEO
 
@@ -275,12 +279,12 @@ sont les médianes des 5 répétitions, avec [min–max] entre répétitions.
 | KPI | Cible* | [Apple M5, secteur (référence)](results/evidence/benchmark_2026-12-17_mac_secteur/summary.csv) | [Intel Windows, secteur (comparaison)](results/evidence/benchmark_2026-12-17_secteur/summary.csv) |
 |---|---:|---|---|
 | Balanced accuracy sur split stratifié 80/20 | ≥ 55 % | [57,23 % — **Atteint**](results/evidence/evaluation_season56_20k.json) | [57,23 % — **Atteint**](results/evidence/evaluation_season56_20k.json) |
-| Latence API p95, batch 1, concurrence 1 | ≤ 20 ms | 2,0307 ms — **Atteint** | 32,7506 ms — **Non atteint** |
-| Débit HTTP, batch 1, concurrence 1 | ≥ 200 req/s | 556,5097 req/s — **Atteint** | 59,2478 req/s — **Non atteint** |
+| Latence API p95, batch 1, concurrence 1 | ≤ 20 ms | 2,03 ms — **Atteint** | 32,75 ms — **Non atteint** |
+| Débit HTTP, batch 1, concurrence 1 | ≥ 200 req/s | 557 req/s — **Atteint** | 59 req/s — **Non atteint** |
 | Pic RSS API, C1/B1 | ≤ 256 MiB | 172,86 MiB — **Atteint** | 182,91 MiB — **Atteint** |
 | Erreurs HTTP sur requêtes valides | ≤ 1 % | 0 % — **Atteint** | 0 % — **Atteint** |
-| Overhead du service, C1/B1 (indicateur P10) | — | 0,8481 ms (49,43 %) | 6,8926 ms (68,91 %) |
-| Débit HTTP, batch 1, concurrence 4 (indicateur) | — | 775,9405 req/s | 258,3846 req/s |
+| Overhead du service, C1/B1 (indicateur P10) | — | 0,85 ms (49,43 %) | 6,89 ms (68,91 %) |
+| Débit HTTP, batch 1, concurrence 4 (indicateur) | — | 776 req/s | 258 req/s |
 | Taille de l'artefact (indicateur) | — | [17 473 octets](artifacts/model_metadata.json) | [17 473 octets](artifacts/model_metadata.json) |
 
 **Queue de latence et effet de l'alimentation.** Calcul sur les
@@ -335,7 +339,7 @@ ci-dessus, qui épingle la révision Hugging Face, le seed et le tampon de
 mélange. Le 17/12/2026, ce CSV a été régénéré sur une seconde machine
 (Windows) avec un SHA-256 identique à celui du
 [manifeste](results/evidence/dataset_manifest.json), et le réentraînement y
-redonne exactement la même balanced accuracy (57,229 %). Le manifeste, les
+redonne exactement la même balanced accuracy (57,23 %). Le manifeste, les
 CSV/JSON de mesures et les scripts sont conservés dans le dépôt ; la campagne
 est donc reproductible sans archiver le dataset téléchargé.
 
@@ -382,7 +386,7 @@ documents/
 docs/
   architecture.md  schémas logique et matériel
   rapport.md       rapport expérimental et décision
-  rapport.pdf      PDF antérieur; non régénéré dans cette mise à jour
+  rapport.pdf      version paginée, imprimée depuis rapport.html
 results/evidence/  mesures brutes, KPI et scénario de monitoring
 examples/
   entrées de démonstration autorisées et exemples de requêtes

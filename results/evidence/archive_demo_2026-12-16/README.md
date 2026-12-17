@@ -17,4 +17,5 @@ Corrections apportées le 17/12/2026 :
 - `scripts/benchmark.py` interroge `/model/info` et refuse de mesurer si le
   serveur et le benchmark n'utilisent pas le même modèle, ou si le modèle
   servi est un modèle de démonstration (moins de 1 000 lignes) ;
-- la nouvelle campagne est dans [`../benchmark_2026-12-17/`](../benchmark_2026-12-17/).
+- les campagnes corrigées sont dans [`../benchmark_2026-12-17_mac_secteur/`](../benchmark_2026-12-17_mac_secteur/)
+  (référence) et les dossiers `benchmark_2026-12-17_*` voisins.

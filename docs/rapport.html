@@ -110,8 +110,8 @@
     <table>
       <thead><tr><th>Variante</th><th>Entraînement</th><th>Inférence p50/p95</th><th>Débit</th><th>Pickle</th><th>Pic RSS</th></tr></thead>
       <tbody>
-        <tr><td>Régression logistique</td><td>0,0353 s</td><td>0,8425 / 0,9850 ms</td><td>1 147,72 préd./s</td><td>12 995 octets</td><td>178,38 MiB</td></tr>
-        <tr><td>Forêt aléatoire ×200</td><td>5,0625 s</td><td>5,1160 / 5,3507 ms</td><td>200,95 préd./s</td><td>211 557 910 octets</td><td>606,06 MiB</td></tr>
+        <tr><td>Régression logistique</td><td>0,04 s</td><td>0,84 / 0,98 ms</td><td>1 147,72 préd./s</td><td>12 995 octets</td><td>178,38 MiB</td></tr>
+        <tr><td>Forêt aléatoire ×200</td><td>5,06 s</td><td>5,12 / 5,35 ms</td><td>200,95 préd./s</td><td>211 557 910 octets</td><td>606,06 MiB</td></tr>
       </tbody>
     </table>
     <div class="grid" style="margin-top:5mm">
@@ -123,26 +123,27 @@
 
   <section class="page">
     <div class="eyebrow">06 · Benchmarks obligatoires</div><h2>Mesurer, répéter, concurrencer, comparer</h2>
-    <p>Chaque combinaison : 5 échauffements puis 200 requêtes mesurées, 5 répétitions. Les résultats sector Mac et Windows sont comparables côté alimentation; les systèmes et matériels restent différents.</p>
+    <p>Chaque combinaison : 5 échauffements puis 200 requêtes mesurées, 5 répétitions. Les résultats sur secteur Mac et Windows sont comparables côté alimentation; les systèmes et matériels restent différents.</p>
+    <p class="small">Les mesures API du 16/12 avaient été faites par erreur sur le modèle de démonstration de 12 lignes ; elles sont archivées et remplacées par ces campagnes, faites sur l'artefact vérifié (15 890 lignes d'entraînement). Le benchmark refuse désormais de mesurer un autre modèle.</p>
     <h3>3 · Latence modèle seule</h3>
     <table>
       <thead><tr><th>Batch C1</th><th>Modèle seul p50, M5 secteur</th><th>API p50, C1</th><th>Débit HTTP C1</th></tr></thead>
       <tbody>
-        <tr><td>1</td><td>0,8362 ms</td><td>1,7186 ms</td><td>556,5097 req/s</td></tr>
-        <tr><td>4</td><td>0,8306 ms</td><td>1,7271 ms</td><td>559,6323 req/s</td></tr>
-        <tr><td>16</td><td>0,8485 ms</td><td>1,7867 ms</td><td>541,7036 req/s</td></tr>
+        <tr><td>1</td><td>0,84 ms</td><td>1,72 ms</td><td>557 req/s</td></tr>
+        <tr><td>4</td><td>0,83 ms</td><td>1,73 ms</td><td>560 req/s</td></tr>
+        <tr><td>16</td><td>0,85 ms</td><td>1,79 ms</td><td>542 req/s</td></tr>
       </tbody>
     </table>
     <h3 style="margin-top:5mm">4 · Latence API, Apple M5 secteur</h3>
     <table class="benchmark-api">
       <thead><tr><th>C/B</th><th>p50 ms</th><th>p95 ms</th><th>p99 ms</th><th>req/s</th><th>instances/s</th><th>RSS MiB</th></tr></thead>
       <tbody>
-        <tr><td>C1/B1</td><td>1,7186</td><td>2,0307</td><td>2,2963</td><td>556,5097</td><td>556,5097</td><td>172,86</td></tr>
-        <tr><td>C1/B4</td><td>1,7271</td><td>1,9014</td><td>2,1640</td><td>559,6323</td><td>2 238,5293</td><td>172,88</td></tr>
-        <tr><td>C1/B16</td><td>1,7867</td><td>1,9584</td><td>2,1333</td><td>541,7036</td><td>8 667,2579</td><td>172,88</td></tr>
-        <tr><td>C4/B1</td><td>5,0106</td><td>6,9602</td><td>7,8252</td><td>775,9405</td><td>775,9405</td><td>172,88</td></tr>
-        <tr><td>C4/B4</td><td>4,7573</td><td>6,4601</td><td>6,9555</td><td>805,6472</td><td>3 222,5887</td><td>172,88</td></tr>
-        <tr><td>C4/B16</td><td>5,4392</td><td>6,9620</td><td>7,4980</td><td>728,9023</td><td>11 662,4363</td><td>172,92</td></tr>
+        <tr><td>C1/B1</td><td>1,72</td><td>2,03</td><td>2,30</td><td>557</td><td>557</td><td>172,86</td></tr>
+        <tr><td>C1/B4</td><td>1,73</td><td>1,90</td><td>2,16</td><td>560</td><td>2 239</td><td>172,88</td></tr>
+        <tr><td>C1/B16</td><td>1,79</td><td>1,96</td><td>2,13</td><td>542</td><td>8 667</td><td>172,88</td></tr>
+        <tr><td>C4/B1</td><td>5,01</td><td>6,96</td><td>7,83</td><td>776</td><td>776</td><td>172,88</td></tr>
+        <tr><td>C4/B4</td><td>4,76</td><td>6,46</td><td>6,96</td><td>806</td><td>3 223</td><td>172,88</td></tr>
+        <tr><td>C4/B16</td><td>5,44</td><td>6,96</td><td>7,50</td><td>729</td><td>11 662</td><td>172,92</td></tr>
       </tbody>
     </table>
   </section>
@@ -154,10 +155,10 @@
     <table>
       <thead><tr><th>Concurrence</th><th>Machine, secteur</th><th>Modèle seul p50</th><th>Overhead service</th><th>API p50</th><th>API p95</th><th>req/s</th></tr></thead>
       <tbody>
-        <tr><td>C1/B1</td><td>Apple M5</td><td>0,8362 ms</td><td>0,8481 ms (49,43 %)</td><td>1,7186 ms</td><td>2,0307 ms</td><td>556,5097</td></tr>
-        <tr><td>C1/B1</td><td>Intel Windows</td><td>1,2971 ms</td><td>6,8926 ms (68,91 %)</td><td>10,2153 ms</td><td>32,7506 ms</td><td>59,2478</td></tr>
-        <tr><td>C4/B1</td><td>Apple M5</td><td>0,8375 ms</td><td>3,9091 ms (79,37 %)</td><td>5,0106 ms</td><td>6,9602 ms</td><td>775,9405</td></tr>
-        <tr><td>C4/B1</td><td>Intel Windows</td><td>1,3021 ms</td><td>9,2663 ms (85,49 %)</td><td>10,7468 ms</td><td>34,6041 ms</td><td>258,3846</td></tr>
+        <tr><td>C1/B1</td><td>Apple M5</td><td>0,84 ms</td><td>0,85 ms (49,43 %)</td><td>1,72 ms</td><td>2,03 ms</td><td>557</td></tr>
+        <tr><td>C1/B1</td><td>Intel Windows</td><td>1,30 ms</td><td>6,89 ms (68,91 %)</td><td>10,22 ms</td><td>32,75 ms</td><td>59</td></tr>
+        <tr><td>C4/B1</td><td>Apple M5</td><td>0,84 ms</td><td>3,91 ms (79,37 %)</td><td>5,01 ms</td><td>6,96 ms</td><td>776</td></tr>
+        <tr><td>C4/B1</td><td>Intel Windows</td><td>1,30 ms</td><td>9,27 ms (85,49 %)</td><td>10,75 ms</td><td>34,60 ms</td><td>258</td></tr>
       </tbody>
     </table>
     <div class="decision"><h3>Queue de transport</h3><p>Sur secteur, api_ms − server_ms dépasse 15 ms dans 42,53 % des requêtes Intel C1 et 28,80 % C4 (tous batches), contre 0 % Mac C1 et 0,03 % Mac C4. La cause n'est pas isolée; les plateformes diffèrent par le matériel et l'OS.</p></div>
@@ -170,11 +171,11 @@
       <thead><tr><th>KPI</th><th>Cible</th><th>Apple M5, secteur</th><th>Intel Windows, secteur</th></tr></thead>
       <tbody>
         <tr><td>Balanced accuracy déployée</td><td>≥ 55 %</td><td>57,23 % — <span class="pass">Atteint</span></td><td>57,23 % — <span class="pass">Atteint</span></td></tr>
-        <tr><td>Latence p95 · C1/B1</td><td>≤ 20 ms</td><td>2,0307 ms — <span class="pass">Atteint</span></td><td>32,7506 ms — <span class="partial">Non atteint</span></td></tr>
-        <tr><td>Débit HTTP · C1/B1</td><td>≥ 200 req/s</td><td>556,5097 — <span class="pass">Atteint</span></td><td>59,2478 — <span class="partial">Non atteint</span></td></tr>
+        <tr><td>Latence p95 · C1/B1</td><td>≤ 20 ms</td><td>2,03 ms — <span class="pass">Atteint</span></td><td>32,75 ms — <span class="partial">Non atteint</span></td></tr>
+        <tr><td>Débit HTTP · C1/B1</td><td>≥ 200 req/s</td><td>557 — <span class="pass">Atteint</span></td><td>59 — <span class="partial">Non atteint</span></td></tr>
         <tr><td>Pic RSS · C1/B1</td><td>≤ 256 MiB</td><td>172,86 MiB — <span class="pass">Atteint</span></td><td>182,91 MiB — <span class="pass">Atteint</span></td></tr>
         <tr><td>Erreurs valides</td><td>≤ 1 %</td><td>0 % — <span class="pass">Atteint</span></td><td>0 % — <span class="pass">Atteint</span></td></tr>
-        <tr><td>Débit HTTP · C4/B1 (indicateur)</td><td>—</td><td>775,9405 req/s</td><td>258,3846 req/s</td></tr>
+        <tr><td>Débit HTTP · C4/B1 (indicateur)</td><td>—</td><td>776 req/s</td><td>258 req/s</td></tr>
         <tr><td>Taille de l'artefact (indicateur)</td><td>—</td><td>17 473 octets</td><td>17 473 octets</td></tr>
       </tbody>
     </table>
@@ -188,11 +189,11 @@
   <section class="page">
     <div class="eyebrow">08 · Monitoring et reproductibilité</div><h2>Surveillance et relance du projet</h2>
     <div class="grid">
-      <div class="card"><h3>Endpoints</h3><p><code>/health</code> vérifie la vivacité.<br><code>/health/ready</code> vérifie les données et le modèle.<br><code>/metrics</code> expose compteurs et latences.</p></div>
+      <div class="card"><h3>Endpoints</h3><p><code>/health</code> vérifie la vivacité.<br><code>/health/ready</code> vérifie le modèle chargé.<br><code>/model/info</code> publie sa provenance.<br><code>/metrics</code> expose compteurs et latences.</p></div>
       <div class="card"><h3>Scénario d'alerte</h3><p>Cinq requêtes invalides produisent cinq HTTP 422. Le seuil de 1 % est dépassé : alerte déclenchée.</p></div>
     </div>
     <div class="decision"><h3>Commande reproductible</h3><p><code>python -m unittest discover -s tests -v</code><br><code>python -m compileall -q app src scripts tests</code></p></div>
-    <div class="decision"><h3>Application</h3><p><code>BRAWL_DATA_PATH=results/brawlstars_ranked_season56_20k.csv uvicorn app.main:app --host 127.0.0.1 --port 8001</code></p></div>
+    <div class="decision"><h3>Application</h3><p><code>uvicorn app.main:app --host 127.0.0.1 --port 8001</code><br><span class="small">Sert l'artefact <code>artifacts/model.joblib</code> après vérification de son SHA-256.</span></p></div>
   </section>
 
   <section class="page">
@@ -208,7 +209,7 @@
       <tbody>
         <tr><td>Code API</td><td><code>app/main.py</code> : FastAPI, validation, endpoints et métriques</td></tr>
         <tr><td>Notebook/script de charge</td><td><code>scripts/benchmark.py</code> : modèle seul, API, concurrence, batch, CPU/RSS</td></tr>
-        <tr><td>Tableau de mesures</td><td><code>results/evidence/api_concurrency*_repeat*.csv</code> : C1/C4, B1/B4/B16</td></tr>
+        <tr><td>Tableau de mesures</td><td><code>results/evidence/benchmark_2026-12-17_*/summary.csv</code> et mesures brutes par requête : 4 campagnes, C1/C4 × B1/B4/B16</td></tr>
         <tr><td>Schéma d'architecture</td><td><code>docs/architecture.md</code> : flux logique, matériel et cible de déploiement</td></tr>
       </tbody>
     </table>
@@ -217,8 +218,8 @@
 
   <section class="page">
     <div class="eyebrow">11 · Conclusion</div><h2>Réponses aux questions d'ingénierie</h2>
-    <div class="card"><h3>Principal goulot</h3><p>Le modèle est négligeable. En C1/B1, l'overhead vaut 0,8481 ms (49,43 %) sur M5 secteur contre 6,8926 ms (68,91 %) sur Intel secteur; le transport seul vaut 0,6292 contre 5,3355 ms. La queue Windows persiste dans les deux états d'alimentation, mais sa cause n'est pas isolée. C4 pousse le CPU du worker à 91,6–95,0 % sur M5 et 71–83 % sur Intel.</p></div>
-    <div class="card" style="margin-top:4mm"><h3>Compromis retenu</h3><p>La régression garde 57,23 % de balanced accuracy et un artefact de 17 473 octets. Sur M5 secteur : p95 C1/B1 2,0307 ms, 556,5097 req/s et RSS max 172,92 MiB. L'Intel secteur n'atteint pas les cibles p95/débit en C1/B1. Le serveur cible est un worker Uvicorn servant l'artefact vérifié.</p></div>
+    <div class="card"><h3>Principal goulot</h3><p>Le modèle est négligeable. En C1/B1, l'overhead vaut 0,85 ms (49,43 %) sur M5 secteur contre 6,89 ms (68,91 %) sur Intel secteur; le transport seul vaut 0,63 contre 5,34 ms. La queue Windows persiste dans les deux états d'alimentation, mais sa cause n'est pas isolée. C4 pousse le CPU du worker à 91,6–95,0 % sur M5 et 71–83 % sur Intel.</p></div>
+    <div class="card" style="margin-top:4mm"><h3>Compromis retenu</h3><p>La régression garde 57,23 % de balanced accuracy et un artefact de 17 473 octets. Sur M5 secteur : p95 C1/B1 2,03 ms, 557 req/s et RSS max 172,92 MiB. L'Intel secteur n'atteint pas les cibles p95/débit en C1/B1. Le serveur cible est un worker Uvicorn servant l'artefact vérifié.</p></div>
     <div class="card" style="margin-top:4mm"><h3>Pourquoi cette architecture ?</h3><p>La forêt est moins précise (56,76 %), environ 6,1 fois plus lente en p50, avec un pickle environ 16 300 fois plus volumineux et un RSS plus élevé. La régression offre donc meilleure qualité mesurée, latence plus faible, mémoire réduite et déploiement plus simple.</p></div>
   </section>
 
