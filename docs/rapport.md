@@ -84,6 +84,17 @@ est identique à celui du [manifeste](../results/evidence/dataset_manifest.json)
 et l'artefact réentraîné y retrouve exactement la balanced accuracy du Mac
 (57,23 %).
 
+**Choix matériel.** Le calcul utile d'une prédiction tient en environ
+8 multiplications-additions, et le modèle pèse 5,4 Kio de poids (17 Kio
+d'artefact) dans un processus de 173 à 190 MiB. Le CPU suffit largement :
+un GPU ou un FPGA n'accéléreraient qu'une partie négligeable du temps, dominé
+par le Python de scikit-learn et l'overhead HTTP. Le service paraît
+déployable en Edge (Raspberry Pi 5) ou sur une petite VM Cloud CPU, mais ces
+deux cibles sont **estimées, non mesurées**. Le détail, avec la distinction
+mesuré/estimé et les sources de prix, est dans la section
+[« Budgets et choix matériel »](architecture.md#budgets-et-choix-matériel)
+de l'architecture.
+
 ## 04. Baseline et solution retenue
 
 | Modèle | Accuracy | Balanced accuracy | Précision | Rappel | F1 | ROC-AUC |
@@ -326,6 +337,63 @@ d'alimentation de la cible. Preuves :
 figures sur batterie : [Mac](benchmark_overhead_mac_batterie.svg) et
 [Intel](benchmark_overhead_batterie.svg).
 
+### Variante multi-workers (Intel Windows, secteur)
+
+Sous charge, le goulot identifié est le processus Python unique. La variante
+lance Uvicorn avec 1, 2 puis 4 workers (`run_campaign --workers N`) ; CPU et
+RSS sont alors additionnés sur **tout l'arbre de processus** du serveur
+(lanceur, superviseur et workers). Les trois configurations ont été mesurées
+dans la même séance, sur secteur, avec le même artefact, aux concurrences 1, 4
+et 8 et aux batchs 1 et 16 (5 répétitions × 200 requêtes). Les données sont
+dans [`benchmark_2026-12-17_workers/`](../results/evidence/benchmark_2026-12-17_workers/)
+et la synthèse dans
+[`workers_comparison.csv`](../results/evidence/benchmark_2026-12-17_workers/workers_comparison.csv).
+
+![Effet du nombre de workers Uvicorn](benchmark_workers.svg)
+
+Batch 1 :
+
+| C | Workers | Requêtes/s [min–max] | Gain vs 1 worker | API p50 | API p95 | Overhead framework | CPU serveur (somme, 1 cœur = 100 %) | RSS serveur (somme) |
+|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| 1 | 1 | 74 [66–125] | ×1,00 | 8,63 ms | 32,43 ms | 0,95 ms | 31 % | 190 MiB |
+| 1 | 2 | 78 [58–106] | ×1,06 | 8,07 ms | 32,64 ms | 1,09 ms | 33 % | 383 MiB |
+| 1 | 4 | 67 [65–85] | ×0,91 | 8,83 ms | 32,95 ms | 1,12 ms | 40 % | 731 MiB |
+| 4 | 1 | 180 [96–234] | ×1,00 | 17,34 ms | 45,58 ms | 5,60 ms | 51 % | 190 MiB |
+| 4 | 2 | 190 [124–229] | ×1,06 | 17,64 ms | 50,94 ms | 3,02 ms | 53 % | 383 MiB |
+| 4 | 4 | 194 [162–248] | ×1,08 | 14,67 ms | 48,27 ms | 1,72 ms | 83 % | 730 MiB |
+| 8 | 1 | 173 [91–261] | ×1,00 | 40,08 ms | 87,53 ms | 18,17 ms | 51 % | 194 MiB |
+| 8 | 2 | 246 [172–280] | ×1,43 | 27,52 ms | 67,40 ms | 8,20 ms | 79 % | 384 MiB |
+| 8 | 4 | 226 [180–264] | ×1,31 | 28,33 ms | 94,13 ms | 5,61 ms | 82 % | 731 MiB |
+
+**Lecture.**
+
+- **L'overhead framework diminue bien avec les workers** : à concurrence 8,
+  il passe de 18,2 ms (1 worker) à 8,2 ms (2) puis 5,6 ms (4). Les requêtes
+  ne se disputent plus le GIL d'un seul processus.
+- **Le débit, lui, progresse peu** : aucun gain en séquentiel (C1), +6 à +8 %
+  à C4, et +43 % au mieux à C8 avec 2 workers (173 → 246 req/s). 4 workers
+  ne font pas mieux que 2.
+- **Le CPU n'est pas saturé** : même avec 4 workers, l'arbre serveur
+  consomme au plus 83 % d'un cœur au total, et le client de charge au plus
+  49 %. Sur ce PC, le débit est limité par l'attente de chaque requête,
+  dominée par la queue de transport Windows (21 à 31 % des requêtes à plus
+  de 15 ms, selon la configuration), et non par le calcul.
+- **La mémoire croît linéairement** : 190, 383 puis 731 MiB. Dès 2 workers,
+  le pic RSS dépasse la cible de 256 MiB : chaque worker recharge Python,
+  NumPy, scikit-learn et FastAPI.
+
+**Décision.** Sur cette machine, plusieurs workers coûtent ×2 à ×4 en mémoire
+pour un gain de débit faible et irrégulier : nous gardons **1 worker**. Sur
+l'Apple M5, la situation est différente, car un seul worker y sature déjà
+92 à 95 % de son cœur à concurrence 4 : c'est là que la variante a le plus de
+chances d'être rentable, au prix du budget mémoire. Elle n'y a pas encore été
+mesurée (`python -m scripts.run_campaign --workers 2 …`).
+
+**Variabilité entre séances.** Dans cette série, 1 worker sert 180 req/s à
+C4/B1, contre 258 req/s lors de la campagne de référence du matin, avec le
+même code serveur. Les plages [min–max] entre répétitions sont larges sur ce
+portable : seules les comparaisons faites dans une même séance sont fiables.
+
 ## 07. KPI et gates
 
 | KPI | Cible | Apple M5, secteur (référence) | Intel Windows, secteur (comparaison) |
@@ -356,10 +424,11 @@ matériel ou le système d'exploitation.
 - G1 Baseline : **PASS**, artefact versionné avec provenance.
 - G2 Profiling : **PASS**, mesures brutes par requête, décomposition de
   l'overhead, goulot identifié.
-- G3 Variante : **PASS**, logistique vs forêt, batch, concurrence et
-  alimentation.
+- G3 Variante : **PASS**, logistique vs forêt, batch, concurrence,
+  alimentation et multi-workers (avant/après mesuré).
 - G4 Déploiement/tests : **PASS**
-- G5 Monitoring : **PASS**
+- G5 Monitoring : **PASS**, taux d'erreur, journal par requête et dérive
+  simulée détectée par le taux de catégories inconnues.
 - G6 Décision finale : **PASS**, les cibles non atteintes sont analysées et
   la décision en tient compte.
 
@@ -368,10 +437,47 @@ matériel ou le système d'exploitation.
 - `/health` : processus vivant
 - `/health/ready` : modèle chargé et source du modèle
 - `/model/info` : provenance du modèle servi (données, empreintes, taille, PID)
-- `/metrics` : compteurs, erreurs HTTP 422 et latences modèle p50/p95/p99
+- `/metrics` : compteurs, erreurs HTTP 422, latences modèle p50/p95/p99 et
+  indicateur de dérive (`categorical_values_total`,
+  `unknown_categories_total`, `instances_with_unknown_total`,
+  `unknown_category_rate`)
 - en-tête `x-server-time-ms` sur chaque réponse
-- Scénario contrôlé : cinq requêtes invalides, taux d'erreur 100 %, alerte
-  déclenchée ; [preuve](../results/evidence/monitoring_smoke.json)
+- journal CSV par requête, activé par `BRAWL_REQUEST_LOG=<fichier>` :
+  horodatage, PID du worker, statut HTTP, taille du batch, latence du modèle,
+  temps serveur et nombre de catégories inconnues
+  ([exemple](../results/evidence/request_log_drift_smoke.csv))
+
+**Alerte sur les erreurs.** Scénario contrôlé : cinq requêtes invalides,
+taux d'erreur 100 % pour un seuil de 1 %, alerte déclenchée
+([preuve](../results/evidence/monitoring_smoke.json)).
+
+**Alerte sur la dérive (simulée).** Le `OneHotEncoder` ignore en silence une
+carte ou un brawler absent de l'entraînement : l'API répond HTTP 200, sans
+erreur ni hausse de latence, avec une prédiction privée de cette
+information. `scripts/drift_smoke.py` envoie à l'API 500 matchs du jeu de
+test (trafic nominal), puis les mêmes matchs dont 20 % reçoivent un brawler
+inventé « de la saison suivante » et 10 % une carte nouvelle
+([preuve](../results/evidence/drift_smoke.json)) :
+
+| Phase | Réponses HTTP 200 | Valeurs inconnues | Matchs touchés | Taux de catégories inconnues | Alerte (seuil 2 %) |
+|---|---:|---:|---:|---:|---|
+| Nominale | 50/50 | 0/4 000 | 0 % | 0 % | non |
+| Dérive simulée | 50/50 | 134/4 000 | 25,2 % | 3,35 % | **oui** |
+
+Sur ces 500 matchs labellisés, la balanced accuracy de l'artefact passe de
+53,7 % à 52,7 %. Cet écart d'un point est du même ordre que l'incertitude
+d'un échantillon de 500 matchs : il illustre le sens de l'effet sans le
+quantifier. Le point important est ailleurs : sans l'indicateur, cette dérive
+serait invisible. **Action recommandée :** repérer les catégories inconnues
+dans le journal, collecter des matchs récents labellisés, réentraîner
+l'artefact avec `scripts.train_model`, vérifier sa balanced accuracy avant
+déploiement.
+
+**Limite multi-workers.** Les compteurs de `/metrics` sont propres à chaque
+worker : avec `--workers N`, chaque appel interroge un worker au hasard. Le
+journal CSV, lui, porte le PID de chaque worker et peut être agrégé. En
+production, il faudrait un collecteur commun (par exemple Prometheus en mode
+multi-processus).
 
 Préparer exactement le jeu évalué, puis l'artefact :
 
@@ -400,7 +506,8 @@ python -m scripts.run_campaign --output-dir results/evidence/benchmark_<date> \
 | Code API | [`app/main.py`](../app/main.py) : FastAPI, validation, endpoints, métriques, chronométrage serveur |
 | Notebook/script de charge | [`scripts/benchmark.py`](../scripts/benchmark.py) et [`scripts/run_campaign.py`](../scripts/run_campaign.py) : modèle seul, API, décomposition de l'overhead, concurrence, batch, CPU/RSS |
 | Tableau de mesures | [`summary.csv` Apple M5](../results/evidence/benchmark_2026-12-17_mac_secteur/summary.csv) (référence), [`summary.csv` Intel](../results/evidence/benchmark_2026-12-17_secteur/summary.csv) (comparaison) et mesures brutes par requête dans chaque dossier `results/evidence/benchmark_2026-12-17_*` |
-| Schéma d'architecture | [`docs/architecture.md`](architecture.md) : flux logique, artefact, frontières de mesure, matériel |
+| Schéma d'architecture | [`docs/architecture.md`](architecture.md) : flux logique, artefact, frontières de mesure, matériel, budgets Edge/Cloud/GPU/FPGA |
+| Variante et monitoring | [`scripts/compare_workers.py`](../scripts/compare_workers.py), [`scripts/drift_smoke.py`](../scripts/drift_smoke.py) et leurs preuves dans `results/evidence/` |
 
 ## 10. Conclusion
 
@@ -440,6 +547,12 @@ précisément les goulots identifiés. Servir un artefact plutôt que
 réentraîner au démarrage rend aussi le service reproductible (empreinte
 vérifiée), indépendant du CSV, et environ 90 fois plus rapide à démarrer.
 
+Face à la variante multi-workers, le worker unique reste préférable sur le
+PC Intel : 2 ou 4 workers réduisent l'overhead framework sous charge, mais
+n'augmentent le débit que de 0 à 43 % tout en multipliant la mémoire par 2
+à 4 (au-delà de la cible de 256 MiB). Le goulot de cette machine est
+l'attente côté transport, que des workers supplémentaires ne suppriment pas.
+
 ### Quelles métriques faudrait-il monitorer après déploiement ?
 
 - **Latence :** latence API p50/p95/p99 et sa décomposition (modèle,
@@ -451,18 +564,19 @@ vérifiée), indépendant du CSV, et environ 90 fois plus rapide à démarrer.
 - **Machine :** état d'alimentation et fréquence effective du CPU. Sur le
   portable Intel, la batterie rend le modèle 1,8 fois plus lent ; sur
   l'Apple M5, l'effet mesuré est négligeable.
-- **Modèle :** provenance du modèle servi (`/model/info`), distribution des
-  entrées (part de cartes ou de brawlers inconnus, ignorés en silence par le
-  one-hot), taux de prédiction par classe et, dès que des résultats réels
-  arrivent, la balanced accuracy.
+- **Modèle :** provenance du modèle servi (`/model/info`), taux de
+  catégories inconnues (`unknown_category_rate`, déjà exposé et testé par le
+  scénario de dérive), taux de prédiction par classe et, dès que des
+  résultats réels arrivent, la balanced accuracy.
 
 ### Quelle serait votre prochaine amélioration si vous aviez plus de temps ?
 
 1. Isoler la queue de transport mesurée sur Windows en contrôlant le plan
    d'alimentation, le client HTTP keep-alive et les versions logicielles;
    la comparaison actuelle ne permet pas d'en identifier la cause.
-2. Tester plusieurs workers Uvicorn et concurrence client 1/4/8, puis
-   comparer débit, latence, CPU agrégé et RSS de l'arbre de processus.
+2. Mesurer la variante multi-workers sur l'Apple M5, où un seul worker
+   sature son cœur sous concurrence : c'est là qu'elle devrait être
+   rentable, si le budget mémoire est relevé.
 3. Réduire le coût fixe par appel en encodant le one-hot directement en
    indices (8 colonnes actives) avant `LogisticRegression`.
 
@@ -478,5 +592,6 @@ configuration à déployer.
 non tirage global; un seul holdout sur une saison; queue de latence mesurée
 sur Windows mais cause non isolée; les plateformes diffèrent par le matériel,
 le système d'exploitation et certaines versions logicielles; mesures hors
-conteneur; dérive du modèle non calculée. L'image Docker fournie n'a pas été
-construite ni testée.
+conteneur; variante multi-workers mesurée sur l'Intel seulement; dérive
+étudiée sur un scénario simulé (catégories inconnues), pas sur une vraie
+saison suivante. L'image Docker fournie n'a pas été construite ni testée.

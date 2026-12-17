@@ -68,15 +68,112 @@ flowchart LR
   1,3 ms sur secteur, quasi identique pour 1 ou 16 instances) est donc un
   coût fixe d'appel scikit-learn, pas du calcul.
 - **Parallélisme :** les lots vectorisent les prédictions et amortissent ce
-  coût fixe. Le benchmark compare 1 et 4 requêtes HTTP simultanées : sous
-  concurrence 4, l'unique processus Python occupe 71 à 83 % d'un cœur,
-  car le GIL sérialise la boucle d'événements et le thread pool. Le modèle
-  n'active pas le parallélisme interne (`n_jobs=1` pour la variante forêt).
+  coût fixe. Sous concurrence 4, un worker unique occupe 92 à 95 % d'un cœur
+  sur l'Apple M5 et 71 à 83 % sur l'Intel, car le GIL sérialise la boucle
+  d'événements et le thread pool. La variante `--workers 2/4`, mesurée sur
+  l'Intel, réduit l'overhead framework mais augmente peu le débit (voir le
+  rapport). Le modèle n'active pas le parallélisme interne (`n_jobs=1` pour
+  la variante forêt).
 - **Cible :** prototype local, avec un Dockerfile fourni. L'image n'a pas été
   construite ni testée, Docker n'étant pas disponible sur le PC utilisé; les
   mesures sont donc natives et hors conteneur. Pour une cible edge, il faudrait
-  reprofiler sur le matériel et le budget RAM réellement retenus. Aucun Cloud
-  payant ni FPGA n'est requis pour ce service catégoriel.
+  reprofiler sur le matériel et le budget RAM réellement retenus (voir
+  « Budgets et choix matériel » ci-dessous).
+
+## Budgets et choix matériel
+
+Cette section sépare ce qui a été **mesuré** sur nos machines de ce qui est
+**estimé** pour des cibles que nous n'avons pas testées.
+
+### Budget mémoire
+
+| Élément | Valeur | Type |
+|---|---:|---|
+| Poids du modèle | 678 coefficients + 1 biais en float64, soit 5,4 Kio | calculé |
+| Artefact `model.joblib` (pipeline complet, catégories comprises) | 17 473 octets | mesuré |
+| RSS du processus API, 1 worker | 173 MiB (Apple M5), 183 MiB (Intel) | mesuré |
+| RSS de l'arbre de processus, 1 / 2 / 4 workers (Intel) | 190 / 383 / 731 MiB | mesuré |
+
+Le modèle pèse moins de 0,01 % de la mémoire du processus : l'essentiel des
+173 MiB est l'interpréteur Python, NumPy, SciPy, scikit-learn, FastAPI et
+Uvicorn. Chaque worker supplémentaire recharge toute cette pile ; c'est donc
+le nombre de workers, et non le modèle, qui fixe le budget RAM.
+
+### Budget de calcul
+
+Après le one-hot, une prédiction n'active que 8 des 678 caractéristiques :
+la régression logistique fait environ **8 multiplications-additions** plus
+une sigmoïde, soit quelques dizaines de nanosecondes de calcul utile. Le
+modèle seul mesure pourtant 0,84 ms (Apple M5) et 1,30 ms (Intel) par appel,
+quel que soit le batch : ce temps est le coût fixe de scikit-learn (validation,
+`ColumnTransformer`, conversion des listes en tableaux d'objets). Côté
+service, un worker consomme environ 1,1 ms de CPU par requête sur l'Apple M5
+(64 % d'un cœur à 557 req/s, mesuré). Le goulot est donc logiciel (Python et
+le coût fixe par appel), pas arithmétique.
+
+### Edge : Raspberry Pi 5 (estimé, non mesuré)
+
+Le [Raspberry Pi 5](https://www.raspberrypi.com/products/raspberry-pi-5/)
+embarque 4 cœurs Cortex-A76 à 2,4 GHz et 2 à 16 Go de RAM, pour une
+consommation annoncée d'environ 12 W en charge
+([IEEE Spectrum](https://spectrum.ieee.org/raspberry-pi-5-2665855779)).
+
+- **Mémoire :** 173 MiB par worker tiennent largement dans la version 2 Go,
+  même avec 2 ou 3 workers.
+- **Calcul :** un cœur Cortex-A76 est nettement moins rapide qu'un cœur
+  Apple M5. En supposant un facteur 3 à 5 (ordre de grandeur, non mesuré),
+  un worker servirait de l'ordre de 100 à 200 req/s avec une latence
+  médiane de quelques millisecondes : la cible p95 ≤ 20 ms paraît tenable,
+  la cible de 200 req/s en séquentiel est incertaine.
+- **Conclusion :** le service est déployable en Edge sans changer de modèle,
+  mais seule une campagne `run_campaign` sur le Pi trancherait. Il faudrait
+  aussi construire une image Docker arm64, ce qui n'a pas été testé.
+
+### Cloud CPU (estimé)
+
+Une petite VM ARM de 2 vCPU et 2 Gio, comme l'AWS EC2 `t4g.small`, coûte
+environ 0,02 $/h à la demande en région Paris, soit environ 15 $/mois
+(prix relevés le 17/12/2026 sur des agrégateurs tiers, par exemple
+[ec2db](https://ec2db.pages.dev/instances/t4g.small) ; à vérifier sur la
+[page officielle AWS](https://aws.amazon.com/ec2/pricing/on-demand/)). Deux
+workers y tiendraient en mémoire. Pour un service aussi léger, le coût est
+celui de la VM allumée en permanence, pas celui de l'inférence. Une option
+serverless facturée à la requête serait aussi envisageable, mais le
+démarrage à froid (chargement de Python et de scikit-learn) dépasserait
+largement la cible de 20 ms : non mesuré ici.
+
+### GPU : sans intérêt pour ce modèle
+
+Un GPU accélère de gros produits matriciels denses. Ici, il y a 8
+multiplications-additions par match, et l'entrée est catégorielle. Copier un
+batch vers le GPU, lancer un noyau et rapatrier le résultat coûterait au
+moins des dizaines de microsecondes, pour un calcul utile de quelques
+nanosecondes. Surtout, le temps mesuré est dominé par le Python de
+scikit-learn et par l'overhead HTTP, que le GPU ne réduit pas. Aucun GPU ni
+CUDA n'est utilisé, et nous n'en recommandons pas.
+
+### FPGA : sans intérêt ici
+
+Un FPGA se justifie pour un calcul lourd et régulier avec une contrainte de
+latence ou d'énergie très forte, à volume élevé. Notre calcul tient en
+quelques additions, et 50 à 85 % de la latence vient du service HTTP autour
+du modèle (mesuré). Un FPGA n'apporterait rien de mesurable, pour un coût de
+développement élevé.
+
+### Où se trouvent les vrais gains
+
+Les leviers mesurés ou mesurables sont logiciels :
+
+1. **le batching** : ×15 à ×17 en matchs prédits par seconde (mesuré) ;
+2. **plusieurs workers** : sur l'Intel, +0 à +43 % de débit pour ×2 à ×4
+   de mémoire, car le goulot y est l'attente côté transport (mesuré) ; à
+   remesurer sur l'Apple M5, où un worker sature son cœur ;
+3. **supprimer le coût fixe de scikit-learn** : encoder directement les 8
+   indices actifs et sommer leurs poids ramènerait l'inférence de l'ordre de
+   la milliseconde à quelques microsecondes (estimé), sans changer les
+   prédictions ;
+4. **un client à connexions persistantes** (keep-alive), pour réduire
+   l'overhead de transport (non mesuré).
 
 ## Baseline Brawl Stars
 
@@ -109,8 +206,14 @@ flowchart LR
   comptées. Les variations temporelles des compteurs permettent de calculer
   débit et taux d'erreur. Le benchmark capture les mêmes percentiles, les
   ressources client, et le CPU et le RSS du processus API dont le PID est
-  publié par `/model/info`. Chaque réponse porte l'en-tête
+  publié par `/model/info`, ou de tout l'arbre de processus avec
+  `--server-tree-pid` (plusieurs workers). Chaque réponse porte l'en-tête
   `x-server-time-ms`, qui permet de décomposer l'overhead du service.
+- dérive et journal : `/metrics` expose aussi le taux de catégories
+  inconnues du one-hot (`unknown_category_rate`) ; `BRAWL_REQUEST_LOG`
+  active un journal CSV par requête. `scripts/drift_smoke.py` vérifie que
+  l'alerte reste muette sur le trafic nominal et se déclenche sur une dérive
+  simulée.
 - surveillance mémoire : `scripts/process_metrics.py` échantillonne le RSS de
   pointe toutes les 5 ms pendant les mesures; ce maximum échantillonné peut
   manquer un pic plus bref.

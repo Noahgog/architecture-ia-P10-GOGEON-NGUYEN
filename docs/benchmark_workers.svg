@@ -1,0 +1,74 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 440" role="img" aria-labelledby="title desc">
+<title id="title">Effet du nombre de workers Uvicorn</title>
+<desc id="desc">Intel Core Ultra 7 155H sur secteur · même séance · artefact identique · CPU et RSS sur tout l'arbre de processus</desc>
+<rect width="960" height="440" fill="#ffffff"/>
+<text x="480.0" y="32" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="19" font-weight="700" text-anchor="middle" fill="#191919">Effet du nombre de workers Uvicorn</text>
+<text x="480.0" y="54" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="13" text-anchor="middle" fill="#666666">Intel Core Ultra 7 155H sur secteur · même séance · artefact identique · CPU et RSS sur tout l'arbre de processus</text>
+<rect x="330.0" y="70" width="12" height="12" rx="2" fill="#257de0"/>
+<text x="348.0" y="80" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="13" fill="#191919">1 worker</text>
+<rect x="430.0" y="70" width="12" height="12" rx="2" fill="#f47230"/>
+<text x="448.0" y="80" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="13" fill="#191919">2 workers</text>
+<rect x="530.0" y="70" width="12" height="12" rx="2" fill="#00b894"/>
+<text x="548.0" y="80" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="13" fill="#191919">4 workers</text>
+<text x="60" y="116" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="14" font-weight="600" fill="#191919">Débit (requêtes/s) — plus haut est mieux</text>
+<line x1="60" x2="460" y1="276.6666666666667" y2="276.6666666666667" stroke="#e7e7e7" stroke-width="1"/>
+<text x="52" y="280.6666666666667" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11" text-anchor="end" fill="#666666">100</text>
+<line x1="60" x2="460" y1="203.33333333333334" y2="203.33333333333334" stroke="#e7e7e7" stroke-width="1"/>
+<text x="52" y="207.33333333333334" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11" text-anchor="end" fill="#666666">200</text>
+<line x1="60" x2="460" y1="130.0" y2="130.0" stroke="#e7e7e7" stroke-width="1"/>
+<text x="52" y="134.0" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11" text-anchor="end" fill="#666666">300</text>
+<line x1="60" x2="460" y1="350" y2="350" stroke="#c2c2c2" stroke-width="1"/>
+<path d="M79.66666666666667,350 V300.1 Q79.66666666666667,296.1 83.66666666666667,296.1 H105.66666666666667 Q109.66666666666667,296.1 109.66666666666667,300.1 V350 Z" fill="#257de0"><title>1 worker(s), C1 : 73,5</title></path>
+<text x="94.66666666666667" y="291.1" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11" text-anchor="middle" fill="#191919">73,5</text>
+<path d="M111.66666666666667,350 V297.09333333333336 Q111.66666666666667,293.09333333333336 115.66666666666667,293.09333333333336 H137.66666666666669 Q141.66666666666669,293.09333333333336 141.66666666666669,297.09333333333336 V350 Z" fill="#f47230"><title>2 worker(s), C1 : 77,6</title></path>
+<text x="126.66666666666667" y="288.09333333333336" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11" text-anchor="middle" fill="#191919">77,6</text>
+<path d="M143.66666666666669,350 V304.72 Q143.66666666666669,300.72 147.66666666666669,300.72 H169.66666666666669 Q173.66666666666669,300.72 173.66666666666669,304.72 V350 Z" fill="#00b894"><title>4 worker(s), C1 : 67,2</title></path>
+<text x="158.66666666666669" y="295.72" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11" text-anchor="middle" fill="#191919">67,2</text>
+<text x="126.66666666666667" y="370" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" text-anchor="middle" fill="#666666">C1</text>
+<path d="M213.0,350 V222.0 Q213.0,218.0 217.0,218.0 H239.0 Q243.0,218.0 243.0,222.0 V350 Z" fill="#257de0"><title>1 worker(s), C4 : 180</title></path>
+<text x="228.0" y="213.0" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11" text-anchor="middle" fill="#191919">180</text>
+<path d="M245.0,350 V214.44666666666666 Q245.0,210.44666666666666 249.0,210.44666666666666 H271.0 Q275.0,210.44666666666666 275.0,214.44666666666666 V350 Z" fill="#f47230"><title>2 worker(s), C4 : 190</title></path>
+<text x="260.0" y="205.44666666666666" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11" text-anchor="middle" fill="#191919">190</text>
+<path d="M277.0,350 V211.51333333333332 Q277.0,207.51333333333332 281.0,207.51333333333332 H303.0 Q307.0,207.51333333333332 307.0,211.51333333333332 V350 Z" fill="#00b894"><title>4 worker(s), C4 : 194</title></path>
+<text x="292.0" y="202.51333333333332" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11" text-anchor="middle" fill="#191919">194</text>
+<text x="260.0" y="370" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" text-anchor="middle" fill="#666666">C4</text>
+<path d="M346.33333333333337,350 V227.42666666666668 Q346.33333333333337,223.42666666666668 350.33333333333337,223.42666666666668 H372.33333333333337 Q376.33333333333337,223.42666666666668 376.33333333333337,227.42666666666668 V350 Z" fill="#257de0"><title>1 worker(s), C8 : 173</title></path>
+<text x="361.33333333333337" y="218.42666666666668" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11" text-anchor="middle" fill="#191919">173</text>
+<path d="M378.33333333333337,350 V173.67333333333335 Q378.33333333333337,169.67333333333335 382.33333333333337,169.67333333333335 H404.33333333333337 Q408.33333333333337,169.67333333333335 408.33333333333337,173.67333333333335 V350 Z" fill="#f47230"><title>2 worker(s), C8 : 246</title></path>
+<text x="393.33333333333337" y="164.67333333333335" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11" text-anchor="middle" fill="#191919">246</text>
+<path d="M410.33333333333337,350 V188.12 Q410.33333333333337,184.12 414.33333333333337,184.12 H436.33333333333337 Q440.33333333333337,184.12 440.33333333333337,188.12 V350 Z" fill="#00b894"><title>4 worker(s), C8 : 226</title></path>
+<text x="425.33333333333337" y="179.12" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11" text-anchor="middle" fill="#191919">226</text>
+<text x="393.33333333333337" y="370" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" text-anchor="middle" fill="#666666">C8</text>
+<text x="260.0" y="390" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" text-anchor="middle" fill="#666666">Requêtes simultanées côté client</text>
+<text x="540" y="116" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="14" font-weight="600" fill="#191919">Latence API p95 (ms) — plus bas est mieux</text>
+<line x1="540" x2="940" y1="276.6666666666667" y2="276.6666666666667" stroke="#e7e7e7" stroke-width="1"/>
+<text x="532" y="280.6666666666667" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11" text-anchor="end" fill="#666666">50</text>
+<line x1="540" x2="940" y1="203.33333333333334" y2="203.33333333333334" stroke="#e7e7e7" stroke-width="1"/>
+<text x="532" y="207.33333333333334" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11" text-anchor="end" fill="#666666">100</text>
+<line x1="540" x2="940" y1="130.0" y2="130.0" stroke="#e7e7e7" stroke-width="1"/>
+<text x="532" y="134.0" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11" text-anchor="end" fill="#666666">150</text>
+<line x1="540" x2="940" y1="350" y2="350" stroke="#c2c2c2" stroke-width="1"/>
+<path d="M559.6666666666666,350 V306.436 Q559.6666666666666,302.436 563.6666666666666,302.436 H585.6666666666666 Q589.6666666666666,302.436 589.6666666666666,306.436 V350 Z" fill="#257de0"><title>1 worker(s), C1 : 32,4</title></path>
+<text x="574.6666666666666" y="297.436" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11" text-anchor="middle" fill="#191919">32,4</text>
+<path d="M591.6666666666666,350 V306.128 Q591.6666666666666,302.128 595.6666666666666,302.128 H617.6666666666666 Q621.6666666666666,302.128 621.6666666666666,306.128 V350 Z" fill="#f47230"><title>2 worker(s), C1 : 32,6</title></path>
+<text x="606.6666666666666" y="297.128" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11" text-anchor="middle" fill="#191919">32,6</text>
+<path d="M623.6666666666666,350 V305.67333333333335 Q623.6666666666666,301.67333333333335 627.6666666666666,301.67333333333335 H649.6666666666666 Q653.6666666666666,301.67333333333335 653.6666666666666,305.67333333333335 V350 Z" fill="#00b894"><title>4 worker(s), C1 : 33,0</title></path>
+<text x="638.6666666666666" y="296.67333333333335" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11" text-anchor="middle" fill="#191919">33,0</text>
+<text x="606.6666666666666" y="370" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" text-anchor="middle" fill="#666666">C1</text>
+<path d="M693.0,350 V287.14933333333335 Q693.0,283.14933333333335 697.0,283.14933333333335 H719.0 Q723.0,283.14933333333335 723.0,287.14933333333335 V350 Z" fill="#257de0"><title>1 worker(s), C4 : 45,6</title></path>
+<text x="708.0" y="278.14933333333335" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11" text-anchor="middle" fill="#191919">45,6</text>
+<path d="M725.0,350 V279.288 Q725.0,275.288 729.0,275.288 H751.0 Q755.0,275.288 755.0,279.288 V350 Z" fill="#f47230"><title>2 worker(s), C4 : 50,9</title></path>
+<text x="740.0" y="270.288" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11" text-anchor="middle" fill="#191919">50,9</text>
+<path d="M757.0,350 V283.204 Q757.0,279.204 761.0,279.204 H783.0 Q787.0,279.204 787.0,283.204 V350 Z" fill="#00b894"><title>4 worker(s), C4 : 48,3</title></path>
+<text x="772.0" y="274.204" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11" text-anchor="middle" fill="#191919">48,3</text>
+<text x="740.0" y="370" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" text-anchor="middle" fill="#666666">C4</text>
+<path d="M826.3333333333334,350 V225.62266666666667 Q826.3333333333334,221.62266666666667 830.3333333333334,221.62266666666667 H852.3333333333334 Q856.3333333333334,221.62266666666667 856.3333333333334,225.62266666666667 V350 Z" fill="#257de0"><title>1 worker(s), C8 : 87,5</title></path>
+<text x="841.3333333333334" y="216.62266666666667" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11" text-anchor="middle" fill="#191919">87,5</text>
+<path d="M858.3333333333334,350 V255.14666666666665 Q858.3333333333334,251.14666666666665 862.3333333333334,251.14666666666665 H884.3333333333334 Q888.3333333333334,251.14666666666665 888.3333333333334,255.14666666666665 V350 Z" fill="#f47230"><title>2 worker(s), C8 : 67,4</title></path>
+<text x="873.3333333333334" y="246.14666666666665" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11" text-anchor="middle" fill="#191919">67,4</text>
+<path d="M890.3333333333334,350 V215.94266666666667 Q890.3333333333334,211.94266666666667 894.3333333333334,211.94266666666667 H916.3333333333334 Q920.3333333333334,211.94266666666667 920.3333333333334,215.94266666666667 V350 Z" fill="#00b894"><title>4 worker(s), C8 : 94,1</title></path>
+<text x="905.3333333333334" y="206.94266666666667" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11" text-anchor="middle" fill="#191919">94,1</text>
+<text x="873.3333333333334" y="370" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" text-anchor="middle" fill="#666666">C8</text>
+<text x="740.0" y="390" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" text-anchor="middle" fill="#666666">Requêtes simultanées côté client</text>
+<text x="480.0" y="426" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="11" text-anchor="middle" fill="#666666">Médiane de 5 répétitions × 200 requêtes, batch 1 ; détail et [min–max] dans workers_comparison.csv</text>
+</svg>

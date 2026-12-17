@@ -1,8 +1,10 @@
 from __future__ import annotations
 
+import csv
 import math
 import os
 from collections import deque
+from datetime import datetime, timezone
 from pathlib import Path
 from threading import Lock
 from time import perf_counter
@@ -15,9 +17,41 @@ from fastapi.responses import HTMLResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
-from src.brawl_model import BrawlMatch, get_model_info, predict_batch
+from src.brawl_model import (
+    BrawlMatch,
+    get_model_info,
+    predict_batch,
+    unknown_category_counts,
+)
 
 SERVER_TIME_HEADER = "x-server-time-ms"
+REQUEST_LOG_ENV = "BRAWL_REQUEST_LOG"
+REQUEST_LOG_FIELDS = (
+    "timestamp_utc",
+    "pid",
+    "status",
+    "batch_size",
+    "model_latency_ms",
+    "server_ms",
+    "unknown_categories",
+)
+_request_log_lock = Lock()
+
+
+def write_request_log(row: dict[str, object]) -> None:
+    """Ajoute une ligne au journal CSV si ``BRAWL_REQUEST_LOG`` est défini.
+
+    Le fichier est ouvert en ajout ; l'en-tête est écrit s'il est vide. Avec
+    plusieurs workers, chaque ligne porte le PID du worker qui l'a écrite.
+    """
+    path = os.environ.get(REQUEST_LOG_ENV)
+    if not path:
+        return
+    with _request_log_lock, open(path, "a", newline="", encoding="utf-8") as file:
+        writer = csv.DictWriter(file, fieldnames=REQUEST_LOG_FIELDS)
+        if file.tell() == 0:
+            writer.writeheader()
+        writer.writerow({field: row.get(field, "") for field in REQUEST_LOG_FIELDS})
 
 
 class ServerTimingMiddleware:
@@ -28,6 +62,9 @@ class ServerTimingMiddleware:
     corps, la validation Pydantic, le passage au thread pool, l'inférence et
     la sérialisation JSON, mais pas le parsing HTTP d'Uvicorn ni le réseau.
     Le benchmark s'en sert pour décomposer l'overhead du service.
+
+    Pour ``POST /predict``, il écrit aussi le journal par requête (voir
+    ``write_request_log``) une fois la réponse entièrement envoyée.
     """
 
     def __init__(self, app: object) -> None:
@@ -39,10 +76,12 @@ class ServerTimingMiddleware:
             return
 
         started = perf_counter()
+        response: dict[str, object] = {}
 
         async def send_with_timing(message) -> None:  # type: ignore[no-untyped-def]
             if message["type"] == "http.response.start":
                 elapsed_ms = (perf_counter() - started) * 1000
+                response.update(status=message["status"], server_ms=round(elapsed_ms, 4))
                 headers = [
                     *message.get("headers", []),
                     (SERVER_TIME_HEADER.encode(), f"{elapsed_ms:.4f}".encode()),
@@ -51,6 +90,17 @@ class ServerTimingMiddleware:
             await send(message)
 
         await self.app(scope, receive, send_with_timing)
+
+        if scope.get("method") == "POST" and scope.get("path") == "/predict":
+            details = scope.get("state", {}).get("prediction_log", {})
+            write_request_log(
+                {
+                    "timestamp_utc": datetime.now(timezone.utc).isoformat(timespec="milliseconds"),
+                    "pid": os.getpid(),
+                    **response,
+                    **details,
+                }
+            )
 
 
 app = FastAPI(
@@ -99,6 +149,10 @@ class MetricsResponse(BaseModel):
     model_latency_p95_ms: float
     model_latency_p99_ms: float
     model_latency_samples: int
+    categorical_values_total: int
+    unknown_categories_total: int
+    instances_with_unknown_total: int
+    unknown_category_rate: float
 
 
 _metrics_lock = Lock()
@@ -107,6 +161,9 @@ _prediction_requests_total = 0
 _prediction_errors_total = 0
 _model_latency_total_ms = 0.0
 _model_latency_samples: deque[float] = deque(maxlen=_LATENCY_WINDOW_SIZE)
+_categorical_values_total = 0
+_unknown_categories_total = 0
+_instances_with_unknown_total = 0
 
 _HOME_PAGE = """<!doctype html>
 <html lang="fr">
@@ -546,6 +603,9 @@ def metrics() -> MetricsResponse:
         errors_total = _prediction_errors_total
         latency_total_ms = _model_latency_total_ms
         latency_samples = list(_model_latency_samples)
+        categorical_values = _categorical_values_total
+        unknown_categories = _unknown_categories_total
+        instances_with_unknown = _instances_with_unknown_total
 
     successful_requests = requests_total - errors_total
     average_latency_ms = (
@@ -560,6 +620,12 @@ def metrics() -> MetricsResponse:
         model_latency_p95_ms=_percentile(latency_samples, 0.95),
         model_latency_p99_ms=_percentile(latency_samples, 0.99),
         model_latency_samples=len(latency_samples),
+        categorical_values_total=categorical_values,
+        unknown_categories_total=unknown_categories,
+        instances_with_unknown_total=instances_with_unknown,
+        unknown_category_rate=(
+            unknown_categories / categorical_values if categorical_values else 0.0
+        ),
     )
 
 
@@ -581,25 +647,28 @@ async def track_prediction_validation_error(
 
 
 @app.post("/predict", response_model=PredictionResponse)
-def predict(request: PredictionRequest) -> PredictionResponse:
+def predict(request: PredictionRequest, http_request: Request) -> PredictionResponse:
     global _prediction_requests_total, _prediction_errors_total
-    global _model_latency_total_ms
+    global _model_latency_total_ms, _categorical_values_total
+    global _unknown_categories_total, _instances_with_unknown_total
 
     with _metrics_lock:
         _prediction_requests_total += 1
 
-    try:
-        predictions, model_latency_ms = predict_batch(
-            [
-                BrawlMatch(
-                    mode=item.mode,
-                    map=item.map,
-                    team_1_brawlers=item.team_1_brawlers,
-                    team_2_brawlers=item.team_2_brawlers,
-                )
-                for item in request.instances
-            ]
+    matches = [
+        BrawlMatch(
+            mode=item.mode,
+            map=item.map,
+            team_1_brawlers=item.team_1_brawlers,
+            team_2_brawlers=item.team_2_brawlers,
         )
+        for item in request.instances
+    ]
+    log_details: dict[str, object] = {"batch_size": len(matches)}
+    http_request.state.prediction_log = log_details
+    try:
+        predictions, model_latency_ms = predict_batch(matches)
+        unknown_values, affected_instances = unknown_category_counts(matches)
     except FileNotFoundError as error:
         with _metrics_lock:
             _prediction_errors_total += 1
@@ -612,6 +681,13 @@ def predict(request: PredictionRequest) -> PredictionResponse:
     with _metrics_lock:
         _model_latency_total_ms += model_latency_ms
         _model_latency_samples.append(model_latency_ms)
+        _categorical_values_total += 8 * len(matches)
+        _unknown_categories_total += unknown_values
+        _instances_with_unknown_total += affected_instances
+    log_details.update(
+        model_latency_ms=round(model_latency_ms, 4),
+        unknown_categories=unknown_values,
+    )
 
     return PredictionResponse(
         predictions=[

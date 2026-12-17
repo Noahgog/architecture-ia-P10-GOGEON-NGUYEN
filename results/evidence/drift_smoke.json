@@ -1,0 +1,49 @@
+{
+  "scenario": "Dérive simulée de type « nouvelle saison » : brawlers et carte absents de l'entraînement, ignorés en silence par le one-hot",
+  "type": "simulé",
+  "data": "matchs du jeu de test (split stratifié 80/20, random_state 42)",
+  "batch_size": 10,
+  "drift_parameters": {
+    "brawler_share": 0.2,
+    "map_share": 0.1,
+    "new_brawlers": [
+      "brawler-saison57-a",
+      "brawler-saison57-b",
+      "brawler-saison57-c"
+    ],
+    "new_map": "Carte inédite saison 57",
+    "seed": 42
+  },
+  "unknown_category_rate_limit": 0.02,
+  "nominal": {
+    "instances": 500,
+    "http_status_counts": {
+      "200": 50
+    },
+    "categorical_values": 4000,
+    "unknown_categories": 0,
+    "instances_with_unknown": 0,
+    "instances_with_unknown_share": 0.0,
+    "unknown_category_rate": 0.0,
+    "alert_triggered": false
+  },
+  "drift": {
+    "instances": 500,
+    "http_status_counts": {
+      "200": 50
+    },
+    "categorical_values": 4000,
+    "unknown_categories": 134,
+    "instances_with_unknown": 126,
+    "instances_with_unknown_share": 0.252,
+    "unknown_category_rate": 0.0335,
+    "alert_triggered": true
+  },
+  "quality_impact": {
+    "description": "Balanced accuracy de l'artefact local sur les mêmes matchs labellisés, avant et après la dérive simulée",
+    "nominal_balanced_accuracy": 0.5366931352459017,
+    "drift_balanced_accuracy": 0.5269275102459017
+  },
+  "observation": "Pendant la dérive, l'API répond toujours HTTP 200 : ni le taux d'erreur ni la latence ne la révèlent ; seul le taux de catégories inconnues la détecte.",
+  "recommended_action": "Identifier les catégories inconnues dans le journal des requêtes, collecter des matchs récents labellisés, réentraîner l'artefact (scripts.train_model) et vérifier sa balanced accuracy avant de le déployer ; en attendant, signaler aux clients que les prédictions concernées sont moins fiables."
+}

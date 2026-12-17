@@ -107,7 +107,18 @@ Les métriques cumulées du processus sont disponibles sur `GET /metrics` :
 - latence totale et moyenne du modèle ;
 - latences p50, p95 et p99 des 1 000 dernières prédictions réussies au maximum.
   Cette fenêtre bornée fournit une indication opérationnelle sans faire
-  croître la mémoire au fil du temps.
+  croître la mémoire au fil du temps ;
+- indicateur de dérive : nombre de valeurs catégorielles reçues, nombre de
+  cartes ou de brawlers **inconnus du modèle** (ignorés en silence par le
+  one-hot), nombre de matchs touchés et `unknown_category_rate`.
+
+Pour un journal CSV d'une ligne par requête `/predict` (horodatage, PID du
+worker, statut HTTP, taille du batch, latence du modèle, temps serveur,
+catégories inconnues), définir `BRAWL_REQUEST_LOG` :
+
+```powershell
+$env:BRAWL_REQUEST_LOG = "results/requests.csv"; uvicorn app.main:app --host 127.0.0.1 --port 8001
+```
 
 ## Préparer les données Brawl Stars
 
@@ -227,6 +238,22 @@ les deux diffèrent, ou si le modèle servi a été entraîné sur moins de
 Ce garde-fou corrige l'erreur de la campagne du 16/12, archivée dans
 [`results/evidence/archive_demo_2026-12-16/`](results/evidence/archive_demo_2026-12-16/).
 
+### Variante multi-workers
+
+```powershell
+python -m scripts.run_campaign --output-dir results/evidence/benchmark_<date>_workers/w2 --workers 2 --concurrency 1,4,8 --batch-sizes 1,16
+python -m scripts.compare_workers --input-dir results/evidence/benchmark_<date>_workers --figure docs/benchmark_workers.svg
+```
+
+Avec `--workers`, le CPU et le RSS du serveur sont additionnés sur tout son
+arbre de processus. Sur le PC Intel, 2 ou 4 workers réduisent l'overhead
+framework sous charge mais n'augmentent le débit que de 0 à 43 %, pour une
+mémoire multipliée par 2 à 4 (383 et 731 MiB, au-delà de la cible de
+256 MiB) : nous gardons 1 worker. Le détail est dans le
+[rapport](docs/rapport.md#variante-multi-workers-intel-windows-secteur).
+
+![Effet du nombre de workers Uvicorn](docs/benchmark_workers.svg)
+
 ### Ce qui est mesuré
 
 Pour chaque requête, trois temps sont relevés et conservés dans
@@ -317,9 +344,9 @@ L'analyse est dans le
 | G0 · Cadrage et cibles | **PARTIEL** | Cahier des charges et KPI ci-dessus ; cibles non datées avant la première campagne. |
 | G1 · Baseline | **PASS** | [Dataset, split et métriques](docs/rapport.md), [artefact et provenance](artifacts/model_metadata.json). |
 | G2 · Profiling | **PASS** | [Script](scripts/benchmark.py), [mesures brutes par requête](results/evidence/benchmark_2026-12-17_secteur/), décomposition de l'overhead et analyse du goulot dans le [rapport](docs/rapport.md). |
-| G3 · Variante et compromis | **PASS** | [Logistique vs forêt](docs/rapport.md), batch 1/4/16, concurrence 1/4, secteur vs batterie. |
+| G3 · Variante et compromis | **PASS** | [Logistique vs forêt](docs/rapport.md), batch 1/4/16, concurrence 1/4/8, secteur vs batterie, [1/2/4 workers](results/evidence/benchmark_2026-12-17_workers/workers_comparison.csv). |
 | G4 · Déploiement et tests | **PASS** | API FastAPI servant un artefact vérifié, [exemple](#exemple-de-requête), Dockerfile, [tests nominal/422](tests/test_home.py). |
-| G5 · Monitoring | **PASS** | `/metrics`, `/model/info`, seuil de 1 %, [anomalie contrôlée et réaction](results/evidence/monitoring_smoke.json). |
+| G5 · Monitoring | **PASS** | `/metrics`, `/model/info`, journal par requête, [anomalie contrôlée](results/evidence/monitoring_smoke.json) (seuil 1 %) et [dérive simulée](results/evidence/drift_smoke.json) (seuil 2 % de catégories inconnues), avec action recommandée. |
 | G6 · Décision finale | **PASS** | [Conclusion d'ingénierie](docs/rapport.md), tableau KPI final avec cibles non atteintes analysées. |
 
 **Limite Docker :** le Dockerfile est fourni, mais l'image n'a pas été
@@ -354,6 +381,19 @@ L'alerte se déclenche si le taux d'erreur du scénario dépasse 1 %. Action :
 investiguer le schéma/payload client et suspendre un déploiement si le seuil
 persiste.
 
+Le scénario de dérive simulée envoie 500 matchs du jeu de test, puis les
+mêmes matchs dont une part reçoit un brawler ou une carte inventés. L'API
+répond toujours HTTP 200 : seul le taux de catégories inconnues révèle la
+dérive (0 % puis 3,35 %, seuil 2 %). Il nécessite le CSV de 20 000 lignes :
+
+```powershell
+python -m scripts.drift_smoke --base-url http://127.0.0.1:8001 --output results/evidence/drift_smoke.json
+```
+
+Action recommandée : repérer les catégories inconnues dans le journal,
+collecter des matchs récents labellisés, réentraîner l'artefact et vérifier
+sa balanced accuracy avant de le déployer.
+
 ## Structure
 
 ```text
@@ -373,6 +413,8 @@ scripts/
   evaluate_model.py évaluation stratifiée hors ligne du modèle
   compare_models.py comparaison qualité/latence/taille/mémoire
   monitoring_smoke.py scénario d'anomalie contrôlée
+  drift_smoke.py   scénario de dérive simulée (catégories inconnues)
+  compare_workers.py comparaison 1/2/4 workers et figure
   prepare_brawl_data.py prépare un échantillon Hugging Face
   process_metrics.py échantillonnage du RSS de pointe
 src/

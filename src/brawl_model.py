@@ -316,20 +316,58 @@ def get_model_info() -> ModelInfo:
     return _MODEL_INFO
 
 
+def _match_values(instance: BrawlMatch) -> list[str]:
+    """Valeurs catégorielles d'un match, normalisées comme à l'entraînement."""
+    return [
+        instance.mode,
+        instance.map,
+        *(brawler.casefold() for brawler in instance.team_1_brawlers),
+        *(brawler.casefold() for brawler in instance.team_2_brawlers),
+    ]
+
+
+_KNOWN_CATEGORIES: tuple[int, list[frozenset[str]]] | None = None
+
+
+def known_categories() -> list[frozenset[str]]:
+    """Catégories vues à l'entraînement, une liste par colonne du one-hot."""
+    global _KNOWN_CATEGORIES
+    model = get_model()
+    if _KNOWN_CATEGORIES is None or _KNOWN_CATEGORIES[0] != id(model):
+        encoder = model.named_steps["preprocessor"].named_transformers_["categorical"]
+        _KNOWN_CATEGORIES = (
+            id(model),
+            [frozenset(str(value) for value in column) for column in encoder.categories_],
+        )
+    return _KNOWN_CATEGORIES[1]
+
+
+def unknown_category_counts(instances: list[BrawlMatch]) -> tuple[int, int]:
+    """Nombre de valeurs inconnues et de matchs touchés dans un batch.
+
+    Le ``OneHotEncoder`` ignore en silence une catégorie absente de
+    l'entraînement (``handle_unknown="ignore"``) : la prédiction est alors
+    calculée sans cette information. Ce compteur rend cette dérive visible.
+    """
+    categories = known_categories()
+    unknown_values = 0
+    affected_instances = 0
+    for instance in instances:
+        unknown = sum(
+            value not in known
+            for value, known in zip(_match_values(instance), categories)
+        )
+        unknown_values += unknown
+        affected_instances += unknown > 0
+    return unknown_values, affected_instances
+
+
 def predict_batch(
     instances: list[BrawlMatch],
 ) -> tuple[list[Prediction], float]:
     started = perf_counter()
     probabilities = get_model().predict_proba(
-        [
-            [
-                instance.mode,
-                instance.map,
-                *(brawler.casefold() for brawler in instance.team_1_brawlers),
-                *(brawler.casefold() for brawler in instance.team_2_brawlers),
-            ]
-            for instance in instances
-        ]
+        [_match_values(instance) for instance in instances]
     )
     elapsed_ms = (perf_counter() - started) * 1000
     labels = np.argmax(probabilities, axis=1)

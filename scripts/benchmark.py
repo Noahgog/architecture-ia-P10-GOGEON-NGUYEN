@@ -34,7 +34,7 @@ from urllib.parse import urlparse
 import psutil
 import requests
 
-from scripts.process_metrics import PeakRssSampler
+from scripts.process_metrics import PeakRssSampler, ProcessTree
 from src.brawl_model import BrawlMatch, get_model_info, predict_batch
 
 WARMUP_REPETITIONS = 5
@@ -58,6 +58,14 @@ def parse_args() -> argparse.Namespace:
         help=(
             "PID du processus API pour mesurer son CPU et sa mémoire RSS. "
             "Par défaut, le PID publié par /model/info si l'API est locale."
+        ),
+    )
+    parser.add_argument(
+        "--server-tree-pid",
+        type=int,
+        help=(
+            "PID racine du serveur : CPU et RSS sont additionnés sur ce "
+            "processus et tous ses descendants (plusieurs workers Uvicorn)"
         ),
     )
     parser.add_argument(
@@ -242,6 +250,7 @@ def run_api(
     concurrency: int,
     timeout: float,
     server_pid: int | None = None,
+    server_tree: bool = False,
 ) -> ApiRunResult:
     for _ in range(WARMUP_REPETITIONS):
         if request_api(url, batch, timeout).failed:
@@ -249,7 +258,12 @@ def run_api(
 
     process = psutil.Process()
     process.cpu_percent()
-    server_process = psutil.Process(server_pid) if server_pid is not None else None
+    if server_pid is None:
+        server_process = None
+    elif server_tree:
+        server_process = ProcessTree(server_pid)
+    else:
+        server_process = psutil.Process(server_pid)
     if server_process is not None:
         server_process.cpu_percent()
 
@@ -460,13 +474,20 @@ def main() -> None:
         raise ValueError("--concurrency must be positive")
     if args.server_pid is not None and args.server_pid < 1:
         raise ValueError("--server-pid must be positive")
+    if args.server_tree_pid is not None and args.server_pid is not None:
+        raise ValueError("--server-pid et --server-tree-pid sont exclusifs")
 
     server_info, local_info = check_model_consistency(
         base_url_from(args.url), args.timeout, args.allow_sample_data
     )
+    server_tree = args.server_tree_pid is not None and not args.no_server_metrics
     server_pid = resolve_server_pid(
-        args.url, args.server_pid, server_info, args.no_server_metrics
+        args.url,
+        args.server_tree_pid if server_tree else args.server_pid,
+        server_info,
+        args.no_server_metrics,
     )
+    server_tree_pids = ProcessTree(server_pid).pids if server_tree else None
 
     args.output_dir.mkdir(parents=True, exist_ok=True)
     timestamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
@@ -484,6 +505,7 @@ def main() -> None:
             args.concurrency,
             args.timeout,
             server_pid,
+            server_tree,
         )
         rows.append(
             summarize(batch_size, model_latencies, api_run, args.requests, args.concurrency)
@@ -548,6 +570,12 @@ def main() -> None:
         "batch_sizes": args.batch_sizes,
         "concurrency": args.concurrency,
         "server_pid": server_pid,
+        "server_metrics_scope": (
+            None
+            if server_pid is None
+            else "process_tree" if server_tree else "process"
+        ),
+        "server_tree_pids": server_tree_pids,
         "http_client": "requests.post, nouvelle connexion TCP par requête",
     }
     (args.output_dir / f"{prefix}.json").write_text(
