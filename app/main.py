@@ -1,9 +1,11 @@
 from __future__ import annotations
 
 import math
+import os
 from collections import deque
 from pathlib import Path
 from threading import Lock
+from time import perf_counter
 from typing import Annotated
 
 from fastapi import FastAPI, HTTPException, Request
@@ -13,13 +15,50 @@ from fastapi.responses import HTMLResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
-from src.brawl_model import BrawlMatch, get_model, predict_batch
+from src.brawl_model import BrawlMatch, get_model_info, predict_batch
+
+SERVER_TIME_HEADER = "x-server-time-ms"
+
+
+class ServerTimingMiddleware:
+    """Ajoute le temps passé dans l'application ASGI à chaque réponse.
+
+    Le chronomètre démarre quand Uvicorn transmet la requête à l'application
+    et s'arrête à l'envoi des en-têtes de réponse : il couvre la lecture du
+    corps, la validation Pydantic, le passage au thread pool, l'inférence et
+    la sérialisation JSON, mais pas le parsing HTTP d'Uvicorn ni le réseau.
+    Le benchmark s'en sert pour décomposer l'overhead du service.
+    """
+
+    def __init__(self, app: object) -> None:
+        self.app = app
+
+    async def __call__(self, scope, receive, send) -> None:  # type: ignore[no-untyped-def]
+        if scope["type"] != "http":
+            await self.app(scope, receive, send)
+            return
+
+        started = perf_counter()
+
+        async def send_with_timing(message) -> None:  # type: ignore[no-untyped-def]
+            if message["type"] == "http.response.start":
+                elapsed_ms = (perf_counter() - started) * 1000
+                headers = [
+                    *message.get("headers", []),
+                    (SERVER_TIME_HEADER.encode(), f"{elapsed_ms:.4f}".encode()),
+                ]
+                message = {**message, "headers": headers}
+            await send(message)
+
+        await self.app(scope, receive, send_with_timing)
+
 
 app = FastAPI(
     title="P10 IA as a Service",
-    version="0.1.0",
+    version="0.2.0",
     description="API de prédiction du vainqueur d'un match Brawl Stars.",
 )
+app.add_middleware(ServerTimingMiddleware)
 app.mount(
     "/static",
     StaticFiles(directory=Path(__file__).parent / "static"),
@@ -480,10 +519,24 @@ def home() -> HTMLResponse:
 @app.get("/health/ready")
 def readiness() -> dict[str, str]:
     try:
-        get_model()
+        info = get_model_info()
     except (FileNotFoundError, ValueError) as error:
         raise HTTPException(status_code=503, detail=str(error)) from error
-    return {"status": "ready"}
+    return {"status": "ready", "model_source": info.source}
+
+
+@app.get("/model/info")
+def model_info() -> dict[str, object]:
+    """Provenance du modèle servi : source, données, empreintes et taille.
+
+    ``pid`` désigne le processus qui exécute réellement le modèle (sous
+    Windows, le ``python.exe`` d'un venv n'est qu'un lanceur) ; le benchmark
+    l'utilise pour mesurer CPU et RSS du bon processus.
+    """
+    try:
+        return {**get_model_info().to_dict(), "pid": os.getpid()}
+    except (FileNotFoundError, ValueError) as error:
+        raise HTTPException(status_code=503, detail=str(error)) from error
 
 
 @app.get("/metrics", response_model=MetricsResponse)

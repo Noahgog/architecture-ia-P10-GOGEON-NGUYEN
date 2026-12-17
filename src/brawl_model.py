@@ -1,13 +1,15 @@
 from __future__ import annotations
 
 import csv
+import hashlib
 import json
 import os
-from dataclasses import dataclass
+from dataclasses import asdict, dataclass
 from pathlib import Path
 from threading import Lock
 from time import perf_counter
 
+import joblib
 import numpy as np
 from sklearn.compose import ColumnTransformer
 from sklearn.ensemble import RandomForestClassifier
@@ -24,6 +26,15 @@ DATA_PATH = Path(
         str(PROJECT_ROOT / "data/brawlstars_ranked_sample.csv"),
     )
 )
+# Un BRAWL_DATA_PATH explicite force le réentraînement au démarrage;
+# sinon l'artefact versionné est chargé s'il existe.
+DATA_PATH_FROM_ENV = "BRAWL_DATA_PATH" in os.environ
+MODEL_PATH = Path(
+    os.getenv("BRAWL_MODEL_PATH", str(PROJECT_ROOT / "artifacts/model.joblib"))
+)
+# En dessous de ce nombre de lignes, le modèle est considéré comme un modèle
+# de démonstration : ses mesures ne représentent pas le service réel.
+MIN_REPRESENTATIVE_TRAINING_ROWS = 1000
 
 CATEGORICAL_FEATURES = list(range(8))
 
@@ -176,17 +187,133 @@ def build_model(path: Path = DATA_PATH) -> Pipeline:
     return model
 
 
+def file_sha256(path: Path) -> str:
+    return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+def display_path(path: Path) -> str:
+    """Chemin relatif au projet si possible, pour ne pas exposer l'arborescence locale."""
+    try:
+        return path.resolve().relative_to(PROJECT_ROOT).as_posix()
+    except ValueError:
+        return path.name
+
+
+def metadata_path_for(model_path: Path) -> Path:
+    return model_path.with_name(f"{model_path.stem}_metadata.json")
+
+
+@dataclass(frozen=True)
+class ModelInfo:
+    """Provenance du modèle servi, exposée par /model/info et les benchmarks."""
+
+    source: str
+    model_path: str | None
+    data_path: str
+    data_sha256: str
+    training_rows: int
+    representative: bool
+    encoded_feature_count: int
+    artifact_sha256: str | None
+    artifact_size_bytes: int | None
+    load_seconds: float
+
+    def to_dict(self) -> dict[str, object]:
+        return asdict(self)
+
+
+def load_artifact(model_path: Path) -> tuple[Pipeline, dict[str, object]]:
+    """Charge un artefact joblib après vérification de son empreinte SHA-256.
+
+    joblib/pickle peut exécuter du code au chargement : seul un artefact dont
+    l'empreinte correspond aux métadonnées produites par
+    ``scripts.train_model`` est accepté.
+    """
+    metadata_path = metadata_path_for(model_path)
+    if not metadata_path.exists():
+        raise FileNotFoundError(
+            f"Model metadata not found at {metadata_path}. Run "
+            "`python -m scripts.train_model` first."
+        )
+    metadata = json.loads(metadata_path.read_text(encoding="utf-8"))
+    actual_sha256 = file_sha256(model_path)
+    if actual_sha256 != metadata.get("artifact_sha256"):
+        raise ValueError(
+            f"Model artifact {model_path} does not match the SHA-256 recorded "
+            f"in {metadata_path}"
+        )
+    model = joblib.load(model_path)
+    if not isinstance(model, Pipeline):
+        raise ValueError(f"Model artifact {model_path} is not a scikit-learn Pipeline")
+    return model, metadata
+
+
+def load_model(
+    model_path: Path = MODEL_PATH,
+    data_path: Path = DATA_PATH,
+    prefer_data: bool = DATA_PATH_FROM_ENV,
+) -> tuple[Pipeline, ModelInfo]:
+    """Charge l'artefact versionné, ou entraîne depuis le CSV en repli."""
+    started = perf_counter()
+    if model_path.exists() and not prefer_data:
+        model, metadata = load_artifact(model_path)
+        training_rows = int(metadata["train_samples"])
+        info = ModelInfo(
+            source="artifact",
+            model_path=display_path(model_path),
+            data_path=str(metadata["data_path"]),
+            data_sha256=str(metadata["data_sha256"]),
+            training_rows=training_rows,
+            representative=training_rows >= MIN_REPRESENTATIVE_TRAINING_ROWS,
+            encoded_feature_count=int(model.named_steps["classifier"].n_features_in_),
+            artifact_sha256=str(metadata["artifact_sha256"]),
+            artifact_size_bytes=model_path.stat().st_size,
+            load_seconds=round(perf_counter() - started, 4),
+        )
+        return model, info
+
+    rows, labels = read_training_data(data_path)
+    model = build_pipeline()
+    model.fit(rows, labels)
+    training_rows = len(rows)
+    info = ModelInfo(
+        source="trained_at_startup",
+        model_path=None,
+        data_path=display_path(data_path),
+        data_sha256=file_sha256(data_path),
+        training_rows=training_rows,
+        representative=training_rows >= MIN_REPRESENTATIVE_TRAINING_ROWS,
+        encoded_feature_count=int(model.named_steps["classifier"].n_features_in_),
+        artifact_sha256=None,
+        artifact_size_bytes=None,
+        load_seconds=round(perf_counter() - started, 4),
+    )
+    return model, info
+
+
 _MODEL: Pipeline | None = None
+_MODEL_INFO: ModelInfo | None = None
 _MODEL_LOCK = Lock()
 
 
-def get_model() -> Pipeline:
-    global _MODEL
+def _ensure_model_loaded() -> None:
+    global _MODEL, _MODEL_INFO
     if _MODEL is None:
         with _MODEL_LOCK:
             if _MODEL is None:
-                _MODEL = build_model()
+                _MODEL, _MODEL_INFO = load_model()
+
+
+def get_model() -> Pipeline:
+    _ensure_model_loaded()
+    assert _MODEL is not None
     return _MODEL
+
+
+def get_model_info() -> ModelInfo:
+    _ensure_model_loaded()
+    assert _MODEL_INFO is not None
+    return _MODEL_INFO
 
 
 def predict_batch(

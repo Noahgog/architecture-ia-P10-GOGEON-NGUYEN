@@ -75,6 +75,7 @@ class HomePageTests(unittest.TestCase):
 
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.json()["predictions"][0]["label"], 1)
+        self.assertGreaterEqual(float(response.headers["x-server-time-ms"]), 0.0)
         self.assertEqual(
             predict_batch.call_args.args[0][0].team_1_brawlers,
             ("shelly", "colt", "nita"),
@@ -83,6 +84,18 @@ class HomePageTests(unittest.TestCase):
             predict_batch.call_args.args[0][0].team_2_brawlers,
             ("el primo", "poco", "rosa"),
         )
+
+    def test_model_info_exposes_served_model_provenance(self) -> None:
+        client = TestClient(app)
+        response = client.get("/model/info")
+
+        self.assertEqual(response.status_code, 200)
+        info = response.json()
+        self.assertIn(info["source"], ("artifact", "trained_at_startup"))
+        self.assertEqual(len(info["data_sha256"]), 64)
+        self.assertGreater(info["encoded_feature_count"], 0)
+        ready = client.get("/health/ready").json()
+        self.assertEqual(ready["model_source"], info["source"])
 
     def test_predict_rejects_incomplete_teams(self) -> None:
         client = TestClient(app)

@@ -1,0 +1,51 @@
+{
+  "created_utc": "2026-12-17T08:28:28+00:00",
+  "model": "logistic",
+  "classifier_configuration": {
+    "name": "logistic",
+    "classifier": {
+      "C": 1.0,
+      "max_iter": 500,
+      "class_weight": "balanced"
+    }
+  },
+  "format": "joblib (pickle) — scikit-learn Pipeline OneHotEncoder + LogisticRegression",
+  "numeric_precision": "float64",
+  "data_path": "results/brawlstars_ranked_season56_20k.csv",
+  "data_sha256": "5c6b0fd078b1d13250eda1d6ccd763c504dcc97255903b7efc29b91176073291",
+  "data_rows": 19863,
+  "test_size": 0.2,
+  "random_state": 42,
+  "train_samples": 15890,
+  "test_samples": 3973,
+  "fit_seconds": 0.1137,
+  "encoded_feature_count": 678,
+  "holdout_quality": {
+    "accuracy": 0.5721117543418072,
+    "balanced_accuracy": 0.5722908239301683,
+    "precision": 0.5807950438822922,
+    "recall": 0.5588673621460507,
+    "f1": 0.569620253164557,
+    "roc_auc": 0.5971681519105407,
+    "confusion_matrix": [
+      [
+        1148,
+        812
+      ],
+      [
+        888,
+        1125
+      ]
+    ]
+  },
+  "artifact_path": "artifacts/model.joblib",
+  "artifact_size_bytes": 17473,
+  "artifact_sha256": "502804cdedf7d3b3ac846bbc8100c77083f7908ba55c1ad26a0c09a77ac94e5c",
+  "python": "3.11.8",
+  "package_versions": {
+    "scikit-learn": "1.6.1",
+    "joblib": "1.4.2",
+    "numpy": "2.0.2",
+    "scipy": "1.17.1"
+  }
+}
