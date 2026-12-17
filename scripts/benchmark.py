@@ -393,15 +393,50 @@ def cpu_model_name() -> str:
     return platform.processor()
 
 
+def windows_processor_performance_pct() -> float | None:
+    """Performance CPU effective en % de la fréquence de base (Windows).
+
+    Sous Windows, ``psutil.cpu_freq()`` renvoie la fréquence de base, pas la
+    fréquence réelle ; le compteur « % Processor Performance » inclut le
+    turbo et le bridage (100 % = fréquence de base).
+    """
+    if sys.platform != "win32":
+        return None
+    try:
+        output = subprocess.run(
+            [
+                "typeperf",
+                r"\Processor Information(_Total)\% Processor Performance",
+                "-sc",
+                "1",
+            ],
+            capture_output=True,
+            text=True,
+            check=True,
+            timeout=10,
+        ).stdout
+        for line in output.splitlines():
+            fields = [field.strip('"') for field in line.split('","')]
+            if len(fields) == 2:
+                try:
+                    return round(float(fields[1].rstrip('"')), 1)
+                except ValueError:
+                    continue
+    except (OSError, subprocess.SubprocessError):
+        pass
+    return None
+
+
 def power_state() -> dict[str, object]:
-    """Alimentation et fréquence CPU : un portable sur batterie est bridé."""
+    """Alimentation et fréquence CPU : un portable sur batterie peut être bridé."""
     battery = psutil.sensors_battery() if hasattr(psutil, "sensors_battery") else None
     frequency = psutil.cpu_freq()
     return {
         "on_battery": (not battery.power_plugged) if battery is not None else None,
         "battery_percent": battery.percent if battery is not None else None,
-        "cpu_freq_current_mhz": frequency.current if frequency is not None else None,
-        "cpu_freq_max_mhz": frequency.max if frequency is not None else None,
+        # Sous Windows, psutil renvoie ici la fréquence de base du CPU.
+        "cpu_freq_reported_mhz": frequency.current if frequency is not None else None,
+        "processor_performance_pct_of_base": windows_processor_performance_pct(),
     }
 
 

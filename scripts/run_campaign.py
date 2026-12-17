@@ -56,7 +56,7 @@ def main() -> None:
     if power["on_battery"]:
         print(
             "ATTENTION : machine sur batterie "
-            f"({power['battery_percent']} %, CPU {power['cpu_freq_current_mhz']} MHz). "
+            f"({power['battery_percent']} %). "
             "Les fréquences CPU peuvent être bridées ; brancher le secteur pour "
             "une campagne de référence.",
             file=sys.stderr,
