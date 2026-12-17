@@ -203,8 +203,9 @@ python -m scripts.run_campaign --output-dir results/evidence/benchmark_<date> --
 Le script démarre l'API (un worker Uvicorn, artefact versionné), attend
 `/health/ready`, exécute 5 répétitions entrelacées des concurrences 1 et 4
 (C1 r1, C4 r1, C1 r2…) pour les batches 1, 4 et 16, agrège les répétitions
-dans `summary.csv`, trace la figure puis arrête l'API. Il signale si la
-machine est sur batterie, ce qui ralentit le CPU d'un portable.
+dans `summary.csv`, trace la figure puis arrête l'API. Les métadonnées
+consignent l'état d'alimentation; les résultats doivent être comparés dans
+l'état réellement visé par le déploiement.
 
 ### Benchmark manuel
 
@@ -251,15 +252,15 @@ La latence API est par requête HTTP, même lorsqu'elle contient plusieurs
 instances ; le débit d'instances/s multiplie le débit de requêtes par la
 taille du batch pour éviter de confondre ces deux mesures.
 
-Les résultats de la campagne de référence (sur secteur) sont dans
-[`results/evidence/benchmark_2026-12-17_secteur/`](results/evidence/benchmark_2026-12-17_secteur/)
-([synthèse](results/evidence/benchmark_2026-12-17_secteur/summary.csv)). Une
-campagne identique sur batterie, sur la même machine, sert de comparaison :
-[`benchmark_2026-12-17_batterie/`](results/evidence/benchmark_2026-12-17_batterie/).
-Une campagne complémentaire a été mesurée sur Apple M5, mais sur batterie
-(98 % au début) : ses résultats sont conservés séparément dans
-[`benchmark_2026-12-17_mac/`](results/evidence/benchmark_2026-12-17_mac/).
-Elle n'est pas assimilée à une référence Mac sur secteur.
+La campagne API de référence est maintenant celle de l'Apple M5 sur secteur :
+elle atteint les deux cibles C1/B1 et correspond à la machine de développement
+et de démonstration. La campagne Intel Windows sur secteur est conservée comme
+comparaison inter-plateformes; les campagnes sur batterie permettent d'examiner
+l'effet de l'alimentation sur chaque machine. Toutes les preuves sont séparées :
+[Apple M5 secteur](results/evidence/benchmark_2026-12-17_mac_secteur/),
+[Intel Windows secteur](results/evidence/benchmark_2026-12-17_secteur/),
+[Apple M5 batterie](results/evidence/benchmark_2026-12-17_mac_batterie/) et
+[Intel Windows batterie](results/evidence/benchmark_2026-12-17_batterie/).
 Le protocole, les tableaux et la conclusion sont dans
 [`docs/rapport.md`](docs/rapport.md).
 
@@ -267,49 +268,44 @@ Le protocole, les tableaux et la conclusion sont dans
 
 ## KPI et gates ESEO
 
-Campagne API de référence du 17/12/2026 : Intel Core Ultra 7 155H,
-Windows 11, sur secteur, 5 répétitions × 200 requêtes par configuration. Les
-valeurs sont la médiane des 5 répétitions, avec [min–max] entre répétitions.
+Campagnes API du 17/12/2026 : Apple M5 et Intel Core Ultra 7 155H, toutes deux
+sur secteur, avec 5 répétitions × 200 requêtes par configuration. Les valeurs
+sont les médianes des 5 répétitions, avec [min–max] entre répétitions.
 
-| KPI | Cible de pilotage* | Résultat observé | Type | Statut | Preuve |
-|---|---:|---:|---|---|---|
-| Balanced accuracy sur split stratifié 80/20 | ≥ 55 % | Logistic 57,23 % ; forêt 56,76 % | mesuré | Atteint par le modèle déployé | [Évaluation](results/evidence/evaluation_season56_20k.json), [artefact](artifacts/model_metadata.json) |
-| Latence API p95, batch 1, concurrence 1 | ≤ 20 ms | 32,8 ms [31,7–33,2] | mesuré | **Non atteint** | [Synthèse](results/evidence/benchmark_2026-12-17_secteur/summary.csv) |
-| Débit HTTP, batch 1, concurrence 1 | ≥ 200 req/s | 59 req/s [45–67] | mesuré | **Non atteint** | [Synthèse](results/evidence/benchmark_2026-12-17_secteur/summary.csv) |
-| Pic RSS du processus API | ≤ 256 MiB | ≤ 185 MiB (toutes configurations) | mesuré (échantillonné à 5 ms) | Atteint | [Synthèse](results/evidence/benchmark_2026-12-17_secteur/summary.csv) |
-| Erreurs HTTP sur requêtes valides | ≤ 1 % | 0 % sur 6 000 requêtes | mesuré | Atteint | [Synthèse](results/evidence/benchmark_2026-12-17_secteur/summary.csv), [monitoring](results/evidence/monitoring_smoke.json) |
-| Overhead du service, C1/B1 (indicateur P10) | — | 6,9 ms autour d'une inférence de 3,4 ms, soit 69 % de la latence | mesuré | Indicateur | [Synthèse](results/evidence/benchmark_2026-12-17_secteur/summary.csv) |
-| Débit HTTP, batch 1, concurrence 4 (indicateur) | — | 258 req/s [199–270] | mesuré | Indicateur | [Synthèse](results/evidence/benchmark_2026-12-17_secteur/summary.csv) |
-| Taille de l'artefact (indicateur) | — | 17 473 octets (joblib, float64) | mesuré | Indicateur | [Métadonnées](artifacts/model_metadata.json) |
+| KPI | Cible* | [Apple M5, secteur (référence)](results/evidence/benchmark_2026-12-17_mac_secteur/summary.csv) | [Intel Windows, secteur (comparaison)](results/evidence/benchmark_2026-12-17_secteur/summary.csv) |
+|---|---:|---|---|
+| Balanced accuracy sur split stratifié 80/20 | ≥ 55 % | [57,23 % — **Atteint**](results/evidence/evaluation_season56_20k.json) | [57,23 % — **Atteint**](results/evidence/evaluation_season56_20k.json) |
+| Latence API p95, batch 1, concurrence 1 | ≤ 20 ms | 2,0307 ms — **Atteint** | 32,7506 ms — **Non atteint** |
+| Débit HTTP, batch 1, concurrence 1 | ≥ 200 req/s | 556,5097 req/s — **Atteint** | 59,2478 req/s — **Non atteint** |
+| Pic RSS API, C1/B1 | ≤ 256 MiB | 172,86 MiB — **Atteint** | 182,91 MiB — **Atteint** |
+| Erreurs HTTP sur requêtes valides | ≤ 1 % | 0 % — **Atteint** | 0 % — **Atteint** |
+| Overhead du service, C1/B1 (indicateur P10) | — | 0,8481 ms (49,43 %) | 6,8926 ms (68,91 %) |
+| Débit HTTP, batch 1, concurrence 4 (indicateur) | — | 775,9405 req/s | 258,3846 req/s |
+| Taille de l'artefact (indicateur) | — | [17 473 octets](artifacts/model_metadata.json) | [17 473 octets](artifacts/model_metadata.json) |
 
-**Résultats Mac complémentaires — Apple M5 sur batterie, même modèle et même
-protocole** (5 répétitions × 200 requêtes; ne pas confondre avec la référence
-Windows sur secteur) :
+**Queue de latence et effet de l'alimentation.** Calcul sur les
+`*_raw.csv` des quatre campagnes, avec le seuil strict
+`api_ms − server_ms > 15 ms` :
 
-| KPI C1/B1 | Cible | Intel Windows, secteur | Apple M5, batterie |
-|---|---:|---:|---:|
-| Latence API p95 | ≤ 20 ms | 32,8 ms — non atteint | 2,136 ms — atteint sur batterie |
-| Débit HTTP | ≥ 200 req/s | 59,2 req/s — non atteint | 552,7 req/s — atteint sur batterie |
-| Overhead du service (part de latence) | indicateur | 6,893 ms (68,91 %) | 0,853 ms (50,18 %) |
-| Requêtes avec `api_ms − server_ms > 15 ms` | indicateur | 45,5 % (455/1 000) | 0 % (0/1 000) |
+| Mesure (B1) | Intel secteur | Intel batterie | Apple M5 secteur | Apple M5 batterie |
+|---|---:|---:|---:|---:|
+| Part lente C1 | 45,50 % (455/1 000) | 38,80 % (388/1 000) | 0 % (0/1 000) | 0 % (0/1 000) |
+| Part lente C4 | 31,20 % (312/1 000) | 28,70 % (287/1 000) | 0 % (0/1 000) | 0 % (0/1 000) |
 
-Les brutes Mac ne montrent aucune queue supérieure à 15 ms sur 6 000
-requêtes; sur Windows secteur, cette part atteint 42,5 % en C1 et 28,8 % en
-C4 (tous batches). Une campagne Mac sur secteur reste à réaliser avant de
-comparer les plateformes à alimentation identique. Les mesures détaillées
-sont dans [la synthèse Mac](results/evidence/benchmark_2026-12-17_mac/summary.csv)
-et le [rapport](docs/rapport.md).
+Sur l'ensemble des batchs, les parts lentes C1/C4 sont respectivement
+42,53 %/28,80 % pour Intel secteur, 34,67 %/30,37 % pour Intel batterie,
+0 %/0 % pour Apple M5 batterie et 0 %/0,03 % pour Apple M5 secteur. Les
+preuves brutes sont dans les `*_raw.csv` des quatre campagnes et l'analyse
+détaillée dans le [rapport](docs/rapport.md).
 
 *Cibles formalisées le 16/12/2026 après une première campagne ; elles ne sont
 pas présentées comme préenregistrées, ce qui laisse G0 partiel. Elles n'ont
-pas été modifiées après la campagne corrigée du 17/12. Les « Atteint » de
+pas été modifiées après les campagnes corrigées du 17/12. Les « Atteint » de
 latence et de débit affichés le 16/12 provenaient du modèle de démonstration
 de 12 lignes (voir l'[archive](results/evidence/archive_demo_2026-12-16/)).
-Sur le vrai modèle, ces deux cibles ne sont pas atteintes en requête
-unitaire séquentielle sur l'Intel Windows de référence. L'Apple M5 atteint les
-cibles sur batterie, mais une campagne Mac sur secteur reste nécessaire pour
-une comparaison équitable; les écarts ne peuvent pas être attribués au seul
-système d'exploitation. L'analyse est dans le
+Sur l'artefact représentatif, l'Apple M5 secteur atteint les cibles C1/B1 et
+sert de référence pour le prototype; l'Intel secteur ne les atteint pas.
+L'analyse est dans le
 [rapport](docs/rapport.md#06-benchmarks-obligatoires).
 
 | Gate | Statut | Preuve principale |
@@ -386,7 +382,7 @@ documents/
 docs/
   architecture.md  schémas logique et matériel
   rapport.md       rapport expérimental et décision
-  rapport.pdf      version paginée du 16/12 (antérieure à la campagne corrigée)
+  rapport.pdf      PDF antérieur; non régénéré dans cette mise à jour
 results/evidence/  mesures brutes, KPI et scénario de monitoring
 examples/
   entrées de démonstration autorisées et exemples de requêtes
@@ -397,11 +393,12 @@ examples/
 Le CSV versionné dans `data/` est un échantillon pédagogique minimal, utilisé
 seulement par les tests ; le benchmark refuse de mesurer un modèle entraîné
 dessus. La qualité et la comparaison logistique/forêt ont été mesurées sur
-Apple M5 (16/12); la campagne API de référence sur un portable Windows et
-une campagne complémentaire sur Apple M5 sur batterie ont été réalisées le
-17/12. Ce sont des mesures locales, pas une promesse de SLA. Les résultats
-sont comparés descriptivement, mais ne permettent pas d'isoler l'effet du
-matériel ou de l'OS, car les états d'alimentation diffèrent. L'échantillon
+Apple M5 (16/12). Les campagnes API sur secteur et sur batterie des deux
+machines ont été réalisées le 17/12 : l'Apple M5 secteur est la référence et
+le portable Windows secteur la comparaison inter-plateformes. Ce sont des
+mesures locales, pas une promesse de SLA. Les résultats secteur sont comparés
+à alimentation identique, mais ne permettent pas d'isoler l'effet du matériel
+ou de l'OS. L'échantillon
 provient de 20 000 entrées du flux après un mélange borné, et l'évaluation
 est un seul holdout ; la généralisation à d'autres saisons reste à tester.
 

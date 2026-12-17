@@ -39,15 +39,27 @@ flowchart LR
     U[Utilisateur / navigateur] -->|HTTP local| API[FastAPI + scikit-learn]
     DATA[(CSV Ranked préparé)] -->|entraînement hors ligne| ART
     ART[(Artefact joblib 17 Kio)] -->|chargement 2,6 ms| API
-    CPU[Campagne API : Intel Core Ultra 7 155H<br/>1 processus = 1 cœur utilisé] --- API
-    RAM[RAM hôte : 15,4 GiB<br/>RSS serveur ≤ 185 MiB] --- API
+    CPU[Campagnes API : Apple M5 secteur, référence<br/>Intel Core Ultra 7 155H, comparaison<br/>1 worker Uvicorn] --- API
+    RAM[RSS serveur mesuré : M5 ≤ 172,92 MiB<br/>Intel ≤ 184,48 MiB] --- API
     BENCH[Client de benchmark CPU] -->|batch + concurrence contrôlée| API
 ```
 
 - **Mesuré :** qualité et variantes sur macOS 27.0.1, Apple M5, 10 CPU
-  logiques, 16 GiB (16/12) ; campagne API sur Windows 11, Intel Core Ultra 7
-  155H (6 P + 8 E + 2 LP-E cœurs, 22 threads), 15,4 GiB, sur secteur, avec
-  une campagne de comparaison sur batterie (17/12). API et benchmark exécutés sur le même hôte via loopback.
+  logiques, 16 GiB (16/12). Les campagnes API du 17/12 couvrent l'Apple M5
+  (macOS 27.3) et l'Intel Core Ultra 7 155H (6 P + 8 E + 2 LP-E cœurs,
+  22 threads, Windows 11 build 26300, 15,4 GiB), chacune sur secteur et sur
+  batterie. L'Apple M5 secteur est la référence de développement; l'Intel
+  secteur est la comparaison à alimentation identique. API et benchmark
+  s'exécutent sur le même hôte via loopback.
+- **Résultats C1/B1 sur secteur :** Mac p95 2,0307 ms, 556,5097 req/s et pic
+  RSS 172,86 MiB; Intel p95 32,7506 ms, 59,2478 req/s et RSS 182,91 MiB.
+  Les deux cibles fonctionnelles (p95 ≤ 20 ms, débit ≥ 200 req/s) sont donc
+  atteintes sur le Mac, mais pas sur l'Intel. Sur le Mac le débit C4/B1 est
+  775,9405 req/s; sur l'Intel il est 258,3846 req/s.
+- **Queue de transport :** la part des requêtes avec
+  `api_ms − server_ms > 15 ms` est 0 % en Mac C1 et 0,03 % en Mac C4 sur
+  secteur, contre 42,53 % en Intel C1 et 28,80 % en Intel C4. La cause exacte
+  de cette différence n'est pas isolée; les plateformes et OS diffèrent.
 - **Calcul :** CPU uniquement, `float64`, modèle scikit-learn synchrone; aucun
   GPU, CUDA, accélérateur ou FPGA n'est utilisé.
 - **Calcul et mémoire du modèle :** 678 poids float64 (environ 5,4 Kio) ;

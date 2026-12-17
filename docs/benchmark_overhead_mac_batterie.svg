@@ -1,0 +1,55 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 456" role="img" aria-labelledby="title">
+<title id="title">Où passe le temps d’une requête /predict ?</title>
+<rect width="960" height="456" fill="#ffffff"/>
+<text x="480.0" y="32" font-family="system-ui, sans-serif" font-size="19" font-weight="700" text-anchor="middle" fill="#1f2937">Où passe le temps d’une requête /predict ?</text>
+<text x="480.0" y="54" font-family="system-ui, sans-serif" font-size="13" text-anchor="middle" fill="#4b5563">Apple M5 sur batterie · 5 répétitions × 200 requêtes · segments : médianes par requête (ms)</text>
+<rect x="110" y="72" width="14" height="14" fill="#4f7cff"/><text x="130" y="84" font-family="system-ui, sans-serif" font-size="12" fill="#1f2937">Inférence (modèle)</text>
+<rect x="254.8" y="72" width="14" height="14" fill="#f5a623"/><text x="274.8" y="84" font-family="system-ui, sans-serif" font-size="12" fill="#1f2937">Framework (validation, thread pool, JSON)</text>
+<rect x="551.4" y="72" width="14" height="14" fill="#d0567c"/><text x="571.4" y="84" font-family="system-ui, sans-serif" font-size="12" fill="#1f2937">Transport + client HTTP</text>
+<text x="100" y="130.0" font-family="system-ui, sans-serif" font-size="13" text-anchor="end" fill="#1f2937">C1 · B1</text>
+<rect x="110.0" y="110" width="93.4" height="30" fill="#4f7cff"/>
+<text x="156.7" y="129.0" font-family="system-ui, sans-serif" font-size="11" text-anchor="middle" fill="#ffffff">0.8</text>
+<rect x="203.4" y="110" width="24.3" height="30" fill="#f5a623"/>
+<rect x="227.7" y="110" width="69.6" height="30" fill="#d0567c"/>
+<text x="262.5" y="129.0" font-family="system-ui, sans-serif" font-size="11" text-anchor="middle" fill="#ffffff">0.6</text>
+<text x="305.3" y="130.0" font-family="system-ui, sans-serif" font-size="12" fill="#1f2937">API p50 1.7 ms · overhead 50 %</text>
+<text x="100" y="176.0" font-family="system-ui, sans-serif" font-size="13" text-anchor="end" fill="#1f2937">C1 · B4</text>
+<rect x="110.0" y="156" width="92.4" height="30" fill="#4f7cff"/>
+<text x="156.2" y="175.0" font-family="system-ui, sans-serif" font-size="11" text-anchor="middle" fill="#ffffff">0.8</text>
+<rect x="202.4" y="156" width="25.0" height="30" fill="#f5a623"/>
+<rect x="227.4" y="156" width="69.1" height="30" fill="#d0567c"/>
+<text x="261.9" y="175.0" font-family="system-ui, sans-serif" font-size="11" text-anchor="middle" fill="#ffffff">0.6</text>
+<text x="304.5" y="176.0" font-family="system-ui, sans-serif" font-size="12" fill="#1f2937">API p50 1.7 ms · overhead 50 %</text>
+<text x="100" y="222.0" font-family="system-ui, sans-serif" font-size="13" text-anchor="end" fill="#1f2937">C1 · B16</text>
+<rect x="110.0" y="202" width="93.9" height="30" fill="#4f7cff"/>
+<text x="157.0" y="221.0" font-family="system-ui, sans-serif" font-size="11" text-anchor="middle" fill="#ffffff">0.9</text>
+<rect x="203.9" y="202" width="28.5" height="30" fill="#f5a623"/>
+<rect x="232.5" y="202" width="69.4" height="30" fill="#d0567c"/>
+<text x="267.2" y="221.0" font-family="system-ui, sans-serif" font-size="11" text-anchor="middle" fill="#ffffff">0.6</text>
+<text x="309.9" y="222.0" font-family="system-ui, sans-serif" font-size="12" fill="#1f2937">API p50 1.7 ms · overhead 51 %</text>
+<text x="100" y="268.0" font-family="system-ui, sans-serif" font-size="13" text-anchor="end" fill="#1f2937">C4 · B1</text>
+<rect x="110.0" y="248" width="99.0" height="30" fill="#4f7cff"/>
+<text x="159.5" y="267.0" font-family="system-ui, sans-serif" font-size="11" text-anchor="middle" fill="#ffffff">0.9</text>
+<rect x="209.0" y="248" width="255.5" height="30" fill="#f5a623"/>
+<text x="336.8" y="267.0" font-family="system-ui, sans-serif" font-size="11" text-anchor="middle" fill="#ffffff">2.3</text>
+<rect x="464.5" y="248" width="206.3" height="30" fill="#d0567c"/>
+<text x="567.7" y="267.0" font-family="system-ui, sans-serif" font-size="11" text-anchor="middle" fill="#ffffff">1.9</text>
+<text x="678.8" y="268.0" font-family="system-ui, sans-serif" font-size="12" fill="#1f2937">API p50 5.3 ms · overhead 80 %</text>
+<text x="100" y="314.0" font-family="system-ui, sans-serif" font-size="13" text-anchor="end" fill="#1f2937">C4 · B4</text>
+<rect x="110.0" y="294" width="99.0" height="30" fill="#4f7cff"/>
+<text x="159.5" y="313.0" font-family="system-ui, sans-serif" font-size="11" text-anchor="middle" fill="#ffffff">0.9</text>
+<rect x="209.0" y="294" width="247.4" height="30" fill="#f5a623"/>
+<text x="332.7" y="313.0" font-family="system-ui, sans-serif" font-size="11" text-anchor="middle" fill="#ffffff">2.2</text>
+<rect x="456.3" y="294" width="175.8" height="30" fill="#d0567c"/>
+<text x="544.2" y="313.0" font-family="system-ui, sans-serif" font-size="11" text-anchor="middle" fill="#ffffff">1.6</text>
+<text x="640.1" y="314.0" font-family="system-ui, sans-serif" font-size="12" fill="#1f2937">API p50 4.5 ms · overhead 80 %</text>
+<text x="100" y="360.0" font-family="system-ui, sans-serif" font-size="13" text-anchor="end" fill="#1f2937">C4 · B16</text>
+<rect x="110.0" y="340" width="101.0" height="30" fill="#4f7cff"/>
+<text x="160.5" y="359.0" font-family="system-ui, sans-serif" font-size="11" text-anchor="middle" fill="#ffffff">0.9</text>
+<rect x="211.0" y="340" width="281.6" height="30" fill="#f5a623"/>
+<text x="351.8" y="359.0" font-family="system-ui, sans-serif" font-size="11" text-anchor="middle" fill="#ffffff">2.6</text>
+<rect x="492.6" y="340" width="191.5" height="30" fill="#d0567c"/>
+<text x="588.3" y="359.0" font-family="system-ui, sans-serif" font-size="11" text-anchor="middle" fill="#ffffff">1.7</text>
+<text x="692.1" y="360.0" font-family="system-ui, sans-serif" font-size="12" fill="#1f2937">API p50 5.6 ms · overhead 81 %</text>
+<text x="110" y="432" font-family="system-ui, sans-serif" font-size="11" fill="#6b7280">Source : results/evidence — décomposition par requête via l’en-tête x-server-time-ms et model_latency_ms.</text>
+</svg>
