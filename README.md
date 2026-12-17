@@ -256,6 +256,10 @@ Les résultats de la campagne de référence (sur secteur) sont dans
 ([synthèse](results/evidence/benchmark_2026-12-17_secteur/summary.csv)). Une
 campagne identique sur batterie, sur la même machine, sert de comparaison :
 [`benchmark_2026-12-17_batterie/`](results/evidence/benchmark_2026-12-17_batterie/).
+Une campagne complémentaire a été mesurée sur Apple M5, mais sur batterie
+(98 % au début) : ses résultats sont conservés séparément dans
+[`benchmark_2026-12-17_mac/`](results/evidence/benchmark_2026-12-17_mac/).
+Elle n'est pas assimilée à une référence Mac sur secteur.
 Le protocole, les tableaux et la conclusion sont dans
 [`docs/rapport.md`](docs/rapport.md).
 
@@ -278,16 +282,35 @@ valeurs sont la médiane des 5 répétitions, avec [min–max] entre répétitio
 | Débit HTTP, batch 1, concurrence 4 (indicateur) | — | 258 req/s [199–270] | mesuré | Indicateur | [Synthèse](results/evidence/benchmark_2026-12-17_secteur/summary.csv) |
 | Taille de l'artefact (indicateur) | — | 17 473 octets (joblib, float64) | mesuré | Indicateur | [Métadonnées](artifacts/model_metadata.json) |
 
+**Résultats Mac complémentaires — Apple M5 sur batterie, même modèle et même
+protocole** (5 répétitions × 200 requêtes; ne pas confondre avec la référence
+Windows sur secteur) :
+
+| KPI C1/B1 | Cible | Intel Windows, secteur | Apple M5, batterie |
+|---|---:|---:|---:|
+| Latence API p95 | ≤ 20 ms | 32,8 ms — non atteint | 2,136 ms — atteint sur batterie |
+| Débit HTTP | ≥ 200 req/s | 59,2 req/s — non atteint | 552,7 req/s — atteint sur batterie |
+| Overhead du service (part de latence) | indicateur | 6,893 ms (68,91 %) | 0,853 ms (50,18 %) |
+| Requêtes avec `api_ms − server_ms > 15 ms` | indicateur | 45,5 % (455/1 000) | 0 % (0/1 000) |
+
+Les brutes Mac ne montrent aucune queue supérieure à 15 ms sur 6 000
+requêtes; sur Windows secteur, cette part atteint 42,5 % en C1 et 28,8 % en
+C4 (tous batches). Une campagne Mac sur secteur reste à réaliser avant de
+comparer les plateformes à alimentation identique. Les mesures détaillées
+sont dans [la synthèse Mac](results/evidence/benchmark_2026-12-17_mac/summary.csv)
+et le [rapport](docs/rapport.md).
+
 *Cibles formalisées le 16/12/2026 après une première campagne ; elles ne sont
 pas présentées comme préenregistrées, ce qui laisse G0 partiel. Elles n'ont
 pas été modifiées après la campagne corrigée du 17/12. Les « Atteint » de
 latence et de débit affichés le 16/12 provenaient du modèle de démonstration
 de 12 lignes (voir l'[archive](results/evidence/archive_demo_2026-12-16/)).
 Sur le vrai modèle, ces deux cibles ne sont pas atteintes en requête
-unitaire séquentielle : le p95 est fixé par une queue de latence bimodale
-d'environ 25 ms côté transport, et un client séquentiel plafonne vers
-60 req/s. Dès 4 requêtes simultanées, le service dépasse 200 req/s. L'analyse
-est dans le [rapport](docs/rapport.md#06-benchmarks-obligatoires).
+unitaire séquentielle sur l'Intel Windows de référence. L'Apple M5 atteint les
+cibles sur batterie, mais une campagne Mac sur secteur reste nécessaire pour
+une comparaison équitable; les écarts ne peuvent pas être attribués au seul
+système d'exploitation. L'analyse est dans le
+[rapport](docs/rapport.md#06-benchmarks-obligatoires).
 
 | Gate | Statut | Preuve principale |
 |---|---|---|
@@ -374,11 +397,13 @@ examples/
 Le CSV versionné dans `data/` est un échantillon pédagogique minimal, utilisé
 seulement par les tests ; le benchmark refuse de mesurer un modèle entraîné
 dessus. La qualité et la comparaison logistique/forêt ont été mesurées sur
-Apple M5 (16/12), la campagne API sur un portable Windows (17/12) : ce
-sont des mesures locales, pas une promesse de SLA, et les deux
-machines ne sont pas comparées entre elles. L'échantillon provient des
-20 000 premières entrées du flux après un mélange borné, et l'évaluation est
-un seul holdout ; la généralisation à d'autres saisons reste à tester.
+Apple M5 (16/12); la campagne API de référence sur un portable Windows et
+une campagne complémentaire sur Apple M5 sur batterie ont été réalisées le
+17/12. Ce sont des mesures locales, pas une promesse de SLA. Les résultats
+sont comparés descriptivement, mais ne permettent pas d'isoler l'effet du
+matériel ou de l'OS, car les états d'alimentation diffèrent. L'échantillon
+provient de 20 000 entrées du flux après un mélange borné, et l'évaluation
+est un seul holdout ; la généralisation à d'autres saisons reste à tester.
 
 Le guide complet est disponible dans
 [`documents/ArchIA_Guide_Projet_Final_ESEO.pdf`](documents/ArchIA_Guide_Projet_Final_ESEO.pdf).

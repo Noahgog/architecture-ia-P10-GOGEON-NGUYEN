@@ -38,15 +38,18 @@ Les scores Ranked affichés sont indicatifs et n'alimentent pas le modèle.
 
 ## 03. Environnements
 
-Deux machines ont servi, chacune pour un périmètre distinct ; aucune
-comparaison n'est faite entre elles.
+Deux machines ont servi. Les campagnes API sont comparées à titre descriptif,
+mais les différences ne peuvent être attribuées au seul matériel ou système
+d'exploitation, car l'Apple M5 a été mesuré sur batterie et l'Intel sur
+secteur. L'état d'alimentation pendant l'évaluation de qualité du 16/12
+n'est pas consigné dans ses métadonnées.
 
-| | Qualité et variantes (16/12) | Campagne API (17/12) |
-|---|---|---|
-| Machine | Apple M5, 10 CPU logiques, 16 GiB | Intel Core Ultra 7 155H (6 P + 8 E + 2 LP-E cœurs, 22 threads), 15,4 GiB |
-| OS / Python | macOS 27.0.1, Python 3.9.6 | Windows 11 (build 26300), Python 3.11.8 |
-| Alimentation | secteur | secteur (référence) ; une seconde campagne sur batterie sert de comparaison |
-| Périmètre | évaluation, logistique vs forêt (modèle seul) | modèle seul et API, batch × concurrence |
+| | Qualité et variantes (16/12) | Campagne API de référence (17/12) | Campagne API complémentaire (17/12) |
+|---|---|---|---|
+| Machine | Apple M5, 10 CPU logiques, 16 GiB | Intel Core Ultra 7 155H (6 P + 8 E + 2 LP-E cœurs, 22 threads), 15,4 GiB | Apple M5, 10 CPU logiques, 16 GiB |
+| OS / Python | macOS 27.0.1, Python 3.9.6 | Windows 11 (build 26300), Python 3.11.8 | macOS 27.3, Python 3.9.6 |
+| Alimentation | non consignée | secteur (référence) | batterie (98 % au début de la campagne) |
+| Périmètre | évaluation, logistique vs forêt (modèle seul) | modèle seul et API, batch × concurrence | modèle seul et API, même protocole |
 
 - FastAPI 0.115.6, Uvicorn 0.34.0, scikit-learn 1.6.1, NumPy 2.0.2,
   joblib 1.4.2, Requests 2.32.3, psutil 6.1.1, Datasets 3.2.0
@@ -63,6 +66,10 @@ comparaison n'est faite entre elles.
 - Les métadonnées de chaque exécution (commit, CPU, RAM, alimentation,
   versions, provenance des modèles) sont dans les JSON de
   [`results/evidence/benchmark_2026-12-17_secteur/`](../results/evidence/benchmark_2026-12-17_secteur/)
+- La campagne M5 est documentée séparément dans
+  [`results/evidence/benchmark_2026-12-17_mac/`](../results/evidence/benchmark_2026-12-17_mac/);
+  elle a été détectée sur batterie et ne remplace donc pas une mesure Mac sur
+  secteur
 - Dockerfile fourni, mais image non construite ni testée, faute de Docker
   sur les PC utilisés ; toutes les mesures sont natives
 
@@ -268,31 +275,65 @@ Les données sont dans
 [`benchmark_2026-12-17_batterie/`](../results/evidence/benchmark_2026-12-17_batterie/),
 et la figure dans [`benchmark_overhead_batterie.svg`](benchmark_overhead_batterie.svg).
 
+### Campagne complémentaire Apple M5 (sur batterie)
+
+Le 17/12, le même script et le même plan de 5 répétitions × 200 requêtes ont
+été exécutés sur l'Apple M5. Le détecteur d'alimentation a signalé la
+batterie (98 % au début); ces résultats sont donc une comparaison
+complémentaire, pas une référence secteur. Les dix fichiers JSON confirment
+que serveur et benchmark ont utilisé le même artefact (SHA-256 vérifié),
+entraîné sur 15 890 lignes et 678 caractéristiques.
+
+| C | B | Modèle seul p50 | Overhead service (part) | API p50 | API p95 | API p99 | Requêtes/s | RSS pic serveur |
+|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| 1 | 1 | 0,833 ms | 0,853 ms (50,18 %) | 1,695 ms | 2,136 ms | 2,450 ms | 552,7 | 173,97 MiB |
+| 1 | 4 | 0,829 ms | 0,858 ms (50,32 %) | 1,704 ms | 1,884 ms | 2,198 ms | 565,1 | 173,97 MiB |
+| 1 | 16 | 0,846 ms | 0,889 ms (50,86 %) | 1,747 ms | 1,899 ms | 2,074 ms | 554,7 | 173,97 MiB |
+| 4 | 1 | 0,838 ms | 4,292 ms (80,42 %) | 5,337 ms | 7,161 ms | 8,033 ms | 752,3 | 173,98 MiB |
+| 4 | 4 | 0,832 ms | 3,600 ms (79,54 %) | 4,526 ms | 6,242 ms | 6,895 ms | 834,9 | 173,98 MiB |
+| 4 | 16 | 0,849 ms | 4,584 ms (80,86 %) | 5,631 ms | 6,878 ms | 7,338 ms | 725,3 | 174,09 MiB |
+
+Sur C1/B1, l'Apple M5 sur batterie atteint les deux cibles : p95 2,136 ms
+(≤ 20 ms) et 552,7 req/s (≥ 200). Pour la comparaison directe C1/B1,
+l'overhead mesuré est de 0,853 ms (50,18 %), contre 6,893 ms (68,91 %) sur
+l'Intel sur secteur; la latence du modèle seul est de 0,833 ms contre
+1,297 ms. Les requêtes brutes montrent une queue où
+`api_ms − server_ms > 15 ms` dans 0/1 000 requêtes Mac (0,0 %), contre
+455/1 000 (45,5 %) sur Intel C1/B1. Sur tous les batches confondus, cette
+part vaut 0/3 000 en Mac C1 et C4, contre 42,5 % en Intel C1 et 28,8 % en
+Intel C4. La queue bimodale d'environ 25 ms est donc absente dans cette
+campagne Mac, sans établir à elle seule une cause propre au système
+d'exploitation : matériel et alimentation diffèrent. Les détails et les
+requêtes brutes sont dans
+[`benchmark_2026-12-17_mac/`](../results/evidence/benchmark_2026-12-17_mac/);
+la figure de cette campagne est
+![Décomposition de l'overhead sur Apple M5](benchmark_overhead_mac.svg).
+
 ## 07. KPI et gates
 
-| KPI | Cible de pilotage* | Résultat (secteur) | Type | Statut |
-|---|---:|---:|---|---|
-| Balanced accuracy du modèle déployé | ≥ 55 % | 57,23 % | mesuré | Atteint |
-| Latence API p95, C1/B1 | ≤ 20 ms | 32,8 ms [31,7–33,2] | mesuré | **Non atteint** |
-| Débit HTTP, C1/B1 | ≥ 200 req/s | 59 req/s [45–67] | mesuré | **Non atteint** |
-| Pic RSS serveur | ≤ 256 MiB | ≤ 185 MiB | mesuré | Atteint |
-| Erreurs HTTP sur requêtes valides | ≤ 1 % | 0 % sur 6 000 requêtes | mesuré | Atteint |
-| Overhead du service, C1/B1 | indicateur | 6,9 ms (69 %) | mesuré | — |
-| Débit HTTP, C4/B1 | indicateur | 258 req/s [199–270] | mesuré | — |
-| Taille de l'artefact | indicateur | 17 473 octets | mesuré | — |
+| KPI | Cible | Intel Windows, secteur (référence) | Apple M5, batterie (complément) |
+|---|---:|---:|---:|
+| Latence API p95, C1/B1 | ≤ 20 ms | 32,8 ms [31,7–33,2] — **Non atteint** | 2,136 ms — **Atteint sur batterie** |
+| Débit HTTP, C1/B1 | ≥ 200 req/s | 59,2 req/s [45–67] — **Non atteint** | 552,7 req/s — **Atteint sur batterie** |
+| Balanced accuracy du modèle déployé | ≥ 55 % | 57,23 % (même artefact et jeu) | 57,23 % (même artefact et jeu) |
+| Pic RSS serveur, C1/B1 | ≤ 256 MiB | 182,9 MiB | 173,97 MiB |
+| Erreurs HTTP valides | ≤ 1 % | 0 % sur 6 000 requêtes | 0 % sur 6 000 requêtes |
+| Overhead de service, C1/B1 | indicateur | 6,893 ms (68,91 %) | 0,853 ms (50,18 %) |
+| Requêtes avec `api_ms − server_ms > 15 ms`, C1/B1 | indicateur | 455/1 000 (45,5 %) | 0/1 000 (0 %) |
 
 *Cibles formalisées après la première campagne exploratoire ; elles ne sont
 pas présentées comme préenregistrées et n'ont pas été modifiées après la
 campagne corrigée.
 
-Les deux cibles non atteintes l'étaient en apparence le 16/12, mais sur le
-modèle de démonstration et sur une autre machine. Sur le modèle réel, le
-débit séquentiel est borné par la latence de chaque requête : un client
-séquentiel à environ 10 ms par requête, avec une queue à 25 ms, plafonne vers
-60 req/s. Le p95 est fixé par le mode lent bimodal décrit plus haut. Dès
-4 requêtes simultanées, le service dépasse la cible de 200 req/s
-(258 req/s), et le batching permet de servir 1 000 à 3 780 matchs par
-seconde.
+Les cibles « atteintes » annoncées le 16/12 provenaient du modèle de
+démonstration; elles ont été retirées. Sur le modèle réel, la référence Intel
+sur secteur ne satisfait pas les cibles C1/B1 : 32,8 ms p95 et 59,2 req/s.
+L'Apple M5 mesuré sur batterie les satisfait largement (2,136 ms et
+552,7 req/s), mais cette observation n'est pas une campagne Mac sur secteur.
+Sur l'Intel, C4/B1 dépasse 200 req/s mais son p95 reste à 34,6 ms; le
+batching augmente surtout les instances traitées par seconde. Ces résultats
+restent séparés par machine et état d'alimentation; ils ne démontrent pas à
+eux seuls un effet causal de l'OS.
 
 - G0 Cadrage : **PARTIEL**, les cibles ont été formalisées après une campagne.
 - G1 Baseline : **PASS**, artefact versionné avec provenance.
@@ -354,21 +395,28 @@ Ce n'est pas le calcul du modèle : une prédiction ne fait qu'environ
 Il y a d'abord le coût d'appel de scikit-learn (1,3 ms en boucle serrée,
 3,4 ms dans un serveur peu chargé), puis l'overhead du service : 6,9 ms en
 séquentiel, soit 69 % de la latence API, dont 5,3 ms de transport et de
-client HTTP. La queue de latence (p95 vers 33 ms) vient d'un mode lent
-d'environ 25 ms côté transport, présent sur secteur comme sur batterie.
-Sous concurrence, le serveur s'approche de la saturation d'un cœur (71 à
-83 %) : c'est le prochain goulot.
+client HTTP sur l'Intel Windows de référence. Sur le Mac mesuré sur batterie,
+le coût modèle seul est 0,833 ms et l'overhead 0,853 ms (50,18 %). La queue
+de latence (p95 vers 33 ms), liée à `api_ms − server_ms > 15 ms`, est observée
+sur Windows (42,5 % des C1 et 28,8 % des C4, tous batches); aucune de ces
+requêtes n'apparaît dans les 6 000 mesures Mac. La comparaison suggère un
+effet de plateforme, mais matériel et alimentation étant différents, elle
+ne l'isole pas. Sous concurrence, le CPU du serveur atteint jusqu'à 94,6 %
+sur Mac C4/B4 et 83 % sur Windows C4/B16.
 
 ### Quel compromis accuracy / latence / mémoire / throughput avez-vous retenu ?
 
 Nous gardons la régression logistique : 57,23 % de balanced accuracy,
 17 Kio d'artefact, au plus 185 MiB de RSS serveur, 0 % d'erreur. En
-requête unitaire séquentielle, elle ne tient ni la cible de p95 (32,8 ms
-pour ≤ 20 ms) ni celle de débit (59 req/s pour ≥ 200). Le compromis retenu
-privilégie le **débit par la concurrence et le batching** : 258 req/s dès
-4 requêtes simultanées, et 1 000 à 3 780 matchs/s avec des batchs de 16.
-Pour un joueur qui compare deux compositions, une latence de 10 à 35 ms
-reste imperceptible.
+requête unitaire séquentielle sur l'Intel secteur, elle ne tient ni la cible
+de p95 (32,8 ms pour ≤ 20 ms) ni celle de débit (59,2 req/s pour ≥ 200).
+L'Apple M5 atteint les deux cibles C1/B1 même sur batterie (p95 2,136 ms,
+552,7 req/s). Pour le prototype développé sur le Mac, la configuration
+candidate est donc un worker Uvicorn, concurrence 1, batch 1; la mesure
+secteur reste à faire avant d'en faire une référence. Sur Windows, C4/B1
+franchit le débit avec 258 req/s mais son p95 reste à 34,6 ms. Le batching
+sert jusqu'à 11 605 instances/s sur le Mac C4/B16, sans être nécessaire pour
+la cible interactive actuelle.
 
 ### Pourquoi votre architecture est-elle préférable à l'alternative testée ?
 
@@ -401,7 +449,8 @@ vérifiée), indépendant du CSV, et environ 90 fois plus rapide à démarrer.
 
 1. Identifier la cause du mode lent d'environ 25 ms : refaire la campagne en
    plan d'alimentation « Performances élevées », avec un client à
-   connexions persistantes (keep-alive), puis sous Linux.
+   connexions persistantes (keep-alive), puis mesurer aussi le Mac branché
+   sur secteur pour comparer des états d'alimentation identiques.
 2. Tester plusieurs workers Uvicorn : le serveur approche la saturation d'un
    seul cœur sur 16 sous concurrence 4.
 3. Réduire le coût fixe par appel en encodant le one-hot directement en
@@ -409,13 +458,14 @@ vérifiée), indépendant du CSV, et environ 90 fois plus rapide à démarrer.
 
 **Décision finale :** conserver la régression logistique, servie comme
 artefact versionné par une API FastAPI CPU, et exposer la concurrence et le
-batching aux clients. C'est le meilleur compromis mesuré pour ce prototype.
-Les cibles de latence et de débit en requête unitaire séquentielle ne sont
-pas atteintes sur le matériel testé. Elles sont dominées par l'overhead du
-service et par une queue de latence liée à la plateforme, pas par le modèle.
+batching aux clients. Sur le Mac M5 mesuré sur batterie, C1/B1 satisfait les
+cibles de latence et de débit; c'est la configuration candidate pour le
+prototype. La référence Windows secteur échoue ces deux KPI en C1/B1 et
+présente une queue de transport absente de la campagne Mac. Une mesure Mac sur
+secteur est nécessaire avant une conclusion définitive sur la machine cible.
 
 **Limites :** échantillon de 20 000 éléments obtenu par mélange borné, et
 non tirage global ; un seul holdout sur une saison ; queue de latence
-bimodale non expliquée avec certitude ; qualité et campagne API mesurées sur
-deux machines différentes ; un seul portable Windows pour la campagne API ;
-mesures hors conteneur ; dérive du modèle non calculée.
+bimodale Windows non expliquée avec certitude ; comparaison inter-machines
+entre Apple M5 sur batterie et Intel Windows sur secteur, sans campagne M5
+sur secteur ; mesures hors conteneur ; dérive du modèle non calculée.
