@@ -1,0 +1,57 @@
+{
+  "timestamp_utc": "20261217T090219Z",
+  "git_commit": "641a77e7e5b4c0b19fcd7c0483d12af011b3fa86",
+  "python": "3.11.8 (tags/v3.11.8:db85d51, Feb  6 2024, 22:03:32) [MSC v.1937 64 bit (AMD64)]",
+  "platform": "Windows-10-10.0.26300-SP0",
+  "cpu_model": "Intel(R) Core(TM) Ultra 7 155H",
+  "logical_cpu_count": 22,
+  "physical_cpu_count": 16,
+  "total_ram_gib": 15.37,
+  "power": {
+    "on_battery": false,
+    "battery_percent": 63,
+    "cpu_freq_reported_mhz": 1400.0,
+    "processor_performance_pct_of_base": 159.2
+  },
+  "server_model": {
+    "source": "artifact",
+    "model_path": "artifacts/model.joblib",
+    "data_path": "results/brawlstars_ranked_season56_20k.csv",
+    "data_sha256": "5c6b0fd078b1d13250eda1d6ccd763c504dcc97255903b7efc29b91176073291",
+    "training_rows": 15890,
+    "representative": true,
+    "encoded_feature_count": 678,
+    "artifact_sha256": "502804cdedf7d3b3ac846bbc8100c77083f7908ba55c1ad26a0c09a77ac94e5c",
+    "artifact_size_bytes": 17473,
+    "load_seconds": 0.0052,
+    "pid": 16888
+  },
+  "benchmark_model": {
+    "source": "artifact",
+    "model_path": "artifacts/model.joblib",
+    "data_path": "results/brawlstars_ranked_season56_20k.csv",
+    "data_sha256": "5c6b0fd078b1d13250eda1d6ccd763c504dcc97255903b7efc29b91176073291",
+    "training_rows": 15890,
+    "representative": true,
+    "encoded_feature_count": 678,
+    "artifact_sha256": "502804cdedf7d3b3ac846bbc8100c77083f7908ba55c1ad26a0c09a77ac94e5c",
+    "artifact_size_bytes": 17473,
+    "load_seconds": 0.0025
+  },
+  "package_versions": {
+    "fastapi": "0.115.6",
+    "uvicorn": "0.34.0",
+    "numpy": "2.0.2",
+    "psutil": "6.1.1",
+    "requests": "2.32.3",
+    "scikit-learn": "1.6.1",
+    "joblib": "1.4.2"
+  },
+  "url": "http://127.0.0.1:8001/predict",
+  "requests": 200,
+  "warmup_repetitions": 5,
+  "batch_sizes": "1,4,16",
+  "concurrency": 1,
+  "server_pid": 16888,
+  "http_client": "requests.post, nouvelle connexion TCP par requête"
+}

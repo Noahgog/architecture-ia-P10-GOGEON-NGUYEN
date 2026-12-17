@@ -204,7 +204,7 @@ Le script démarre l'API (un worker Uvicorn, artefact versionné), attend
 `/health/ready`, exécute 5 répétitions entrelacées des concurrences 1 et 4
 (C1 r1, C4 r1, C1 r2…) pour les batches 1, 4 et 16, agrège les répétitions
 dans `summary.csv`, trace la figure puis arrête l'API. Il signale si la
-machine est sur batterie, ce qui bride le CPU d'un portable.
+machine est sur batterie, ce qui ralentit le CPU d'un portable.
 
 ### Benchmark manuel
 
@@ -251,44 +251,50 @@ La latence API est par requête HTTP, même lorsqu'elle contient plusieurs
 instances ; le débit d'instances/s multiplie le débit de requêtes par la
 taille du batch pour éviter de confondre ces deux mesures.
 
-Les résultats de la campagne remise sont dans
-[`results/evidence/benchmark_2026-12-17/`](results/evidence/benchmark_2026-12-17/)
-([synthèse](results/evidence/benchmark_2026-12-17/summary.csv)). Le protocole,
-les tableaux et la conclusion sont dans [`docs/rapport.md`](docs/rapport.md).
+Les résultats de la campagne de référence (sur secteur) sont dans
+[`results/evidence/benchmark_2026-12-17_secteur/`](results/evidence/benchmark_2026-12-17_secteur/)
+([synthèse](results/evidence/benchmark_2026-12-17_secteur/summary.csv)). Une
+campagne identique sur batterie, sur la même machine, sert de comparaison :
+[`benchmark_2026-12-17_batterie/`](results/evidence/benchmark_2026-12-17_batterie/).
+Le protocole, les tableaux et la conclusion sont dans
+[`docs/rapport.md`](docs/rapport.md).
 
 ![Décomposition de la latence /predict](docs/benchmark_overhead.svg)
 
 ## KPI et gates ESEO
 
-Campagne API du 17/12/2026 : Intel Core Ultra 7 155H, Windows 11, **sur
-batterie, CPU plafonné à 1,4 GHz**, 5 répétitions × 200 requêtes par
-configuration. Les valeurs sont la médiane des 5 répétitions, avec [min–max]
-entre répétitions.
+Campagne API de référence du 17/12/2026 : Intel Core Ultra 7 155H,
+Windows 11, sur secteur, 5 répétitions × 200 requêtes par configuration. Les
+valeurs sont la médiane des 5 répétitions, avec [min–max] entre répétitions.
 
 | KPI | Cible de pilotage* | Résultat observé | Type | Statut | Preuve |
 |---|---:|---:|---|---|---|
 | Balanced accuracy sur split stratifié 80/20 | ≥ 55 % | Logistic 57,23 % ; forêt 56,76 % | mesuré | Atteint par le modèle déployé | [Évaluation](results/evidence/evaluation_season56_20k.json), [artefact](artifacts/model_metadata.json) |
-| Latence API p95, batch 1, concurrence 1 | ≤ 20 ms | 32,6 ms [18,8–32,9] | mesuré | **Non atteint** | [Synthèse](results/evidence/benchmark_2026-12-17/summary.csv) |
-| Débit HTTP, batch 1, concurrence 1 | ≥ 200 req/s | 56 req/s [44–133] | mesuré | **Non atteint** | [Synthèse](results/evidence/benchmark_2026-12-17/summary.csv) |
-| Pic RSS du processus API | ≤ 256 MiB | ≤ 186 MiB (toutes configurations) | mesuré (échantillonné à 5 ms) | Atteint | [Synthèse](results/evidence/benchmark_2026-12-17/summary.csv) |
-| Erreurs HTTP sur requêtes valides | ≤ 1 % | 0 % sur 6 000 requêtes | mesuré | Atteint | [Synthèse](results/evidence/benchmark_2026-12-17/summary.csv), [monitoring](results/evidence/monitoring_smoke.json) |
-| Overhead du service, C1/B1 (indicateur P10) | — | 5,8 ms, soit 60 % de la latence API p50 | mesuré | Indicateur | [Synthèse](results/evidence/benchmark_2026-12-17/summary.csv) |
+| Latence API p95, batch 1, concurrence 1 | ≤ 20 ms | 32,8 ms [31,7–33,2] | mesuré | **Non atteint** | [Synthèse](results/evidence/benchmark_2026-12-17_secteur/summary.csv) |
+| Débit HTTP, batch 1, concurrence 1 | ≥ 200 req/s | 59 req/s [45–67] | mesuré | **Non atteint** | [Synthèse](results/evidence/benchmark_2026-12-17_secteur/summary.csv) |
+| Pic RSS du processus API | ≤ 256 MiB | ≤ 185 MiB (toutes configurations) | mesuré (échantillonné à 5 ms) | Atteint | [Synthèse](results/evidence/benchmark_2026-12-17_secteur/summary.csv) |
+| Erreurs HTTP sur requêtes valides | ≤ 1 % | 0 % sur 6 000 requêtes | mesuré | Atteint | [Synthèse](results/evidence/benchmark_2026-12-17_secteur/summary.csv), [monitoring](results/evidence/monitoring_smoke.json) |
+| Overhead du service, C1/B1 (indicateur P10) | — | 6,9 ms autour d'une inférence de 3,4 ms, soit 69 % de la latence | mesuré | Indicateur | [Synthèse](results/evidence/benchmark_2026-12-17_secteur/summary.csv) |
+| Débit HTTP, batch 1, concurrence 4 (indicateur) | — | 258 req/s [199–270] | mesuré | Indicateur | [Synthèse](results/evidence/benchmark_2026-12-17_secteur/summary.csv) |
 | Taille de l'artefact (indicateur) | — | 17 473 octets (joblib, float64) | mesuré | Indicateur | [Métadonnées](artifacts/model_metadata.json) |
 
 *Cibles formalisées le 16/12/2026 après une première campagne ; elles ne sont
 pas présentées comme préenregistrées, ce qui laisse G0 partiel. Elles n'ont
 pas été modifiées après la campagne corrigée du 17/12. Les « Atteint » de
 latence et de débit affichés le 16/12 provenaient du modèle de démonstration
-de 12 lignes (voir l'[archive](results/evidence/archive_demo_2026-12-16/)) ; sur
-le vrai modèle et le matériel du 17/12, ces deux cibles ne sont pas atteintes.
-L'analyse est dans le [rapport](docs/rapport.md#06-benchmarks-obligatoires).
+de 12 lignes (voir l'[archive](results/evidence/archive_demo_2026-12-16/)).
+Sur le vrai modèle, ces deux cibles ne sont pas atteintes en requête
+unitaire séquentielle : le p95 est fixé par une queue de latence bimodale
+d'environ 25 ms côté transport, et un client séquentiel plafonne vers
+60 req/s. Dès 4 requêtes simultanées, le service dépasse 200 req/s. L'analyse
+est dans le [rapport](docs/rapport.md#06-benchmarks-obligatoires).
 
 | Gate | Statut | Preuve principale |
 |---|---|---|
 | G0 · Cadrage et cibles | **PARTIEL** | Cahier des charges et KPI ci-dessus ; cibles non datées avant la première campagne. |
 | G1 · Baseline | **PASS** | [Dataset, split et métriques](docs/rapport.md), [artefact et provenance](artifacts/model_metadata.json). |
-| G2 · Profiling | **PASS** | [Script](scripts/benchmark.py), [mesures brutes par requête](results/evidence/benchmark_2026-12-17/), décomposition de l'overhead et analyse du goulot dans le [rapport](docs/rapport.md). |
-| G3 · Variante et compromis | **PASS** | [Logistique vs forêt](docs/rapport.md), batch 1/4/16 et concurrence 1/4. |
+| G2 · Profiling | **PASS** | [Script](scripts/benchmark.py), [mesures brutes par requête](results/evidence/benchmark_2026-12-17_secteur/), décomposition de l'overhead et analyse du goulot dans le [rapport](docs/rapport.md). |
+| G3 · Variante et compromis | **PASS** | [Logistique vs forêt](docs/rapport.md), batch 1/4/16, concurrence 1/4, secteur vs batterie. |
 | G4 · Déploiement et tests | **PASS** | API FastAPI servant un artefact vérifié, [exemple](#exemple-de-requête), Dockerfile, [tests nominal/422](tests/test_home.py). |
 | G5 · Monitoring | **PASS** | `/metrics`, `/model/info`, seuil de 1 %, [anomalie contrôlée et réaction](results/evidence/monitoring_smoke.json). |
 | G6 · Décision finale | **PASS** | [Conclusion d'ingénierie](docs/rapport.md), tableau KPI final avec cibles non atteintes analysées. |
@@ -368,8 +374,8 @@ examples/
 Le CSV versionné dans `data/` est un échantillon pédagogique minimal, utilisé
 seulement par les tests ; le benchmark refuse de mesurer un modèle entraîné
 dessus. La qualité et la comparaison logistique/forêt ont été mesurées sur
-Apple M5 (16/12), la campagne API sur un portable Windows sur batterie
-(17/12) : ce sont des mesures locales, pas une promesse de SLA, et les deux
+Apple M5 (16/12), la campagne API sur un portable Windows (17/12) : ce
+sont des mesures locales, pas une promesse de SLA, et les deux
 machines ne sont pas comparées entre elles. L'échantillon provient des
 20 000 premières entrées du flux après un mélange borné, et l'évaluation est
 un seul holdout ; la généralisation à d'autres saisons reste à tester.

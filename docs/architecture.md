@@ -40,24 +40,24 @@ flowchart LR
     DATA[(CSV Ranked préparé)] -->|entraînement hors ligne| ART
     ART[(Artefact joblib 17 Kio)] -->|chargement 2,6 ms| API
     CPU[Campagne API : Intel Core Ultra 7 155H<br/>1 processus = 1 cœur utilisé] --- API
-    RAM[RAM hôte : 15,4 GiB<br/>RSS serveur ≤ 186 MiB] --- API
+    RAM[RAM hôte : 15,4 GiB<br/>RSS serveur ≤ 185 MiB] --- API
     BENCH[Client de benchmark CPU] -->|batch + concurrence contrôlée| API
 ```
 
 - **Mesuré :** qualité et variantes sur macOS 27.0.1, Apple M5, 10 CPU
   logiques, 16 GiB (16/12) ; campagne API sur Windows 11, Intel Core Ultra 7
-  155H, 22 CPU logiques, 15,4 GiB, sur batterie avec CPU plafonné à 1,4 GHz
-  (17/12). API et benchmark exécutés sur le même hôte via loopback.
+  155H (6 P + 8 E + 2 LP-E cœurs, 22 threads), 15,4 GiB, sur secteur, avec
+  une campagne de comparaison sur batterie (17/12). API et benchmark exécutés sur le même hôte via loopback.
 - **Calcul :** CPU uniquement, `float64`, modèle scikit-learn synchrone; aucun
   GPU, CUDA, accélérateur ou FPGA n'est utilisé.
 - **Calcul et mémoire du modèle :** 678 poids float64 (environ 5,4 Kio) ;
   une instance n'active que 8 caractéristiques one-hot, soit environ
   8 multiplications-additions par prédiction. La latence mesurée (environ
-  2,3 ms, quasi identique pour 1 ou 16 instances) est donc un coût fixe
-  d'appel scikit-learn, pas du calcul.
+  1,3 ms sur secteur, quasi identique pour 1 ou 16 instances) est donc un
+  coût fixe d'appel scikit-learn, pas du calcul.
 - **Parallélisme :** les lots vectorisent les prédictions et amortissent ce
   coût fixe. Le benchmark compare 1 et 4 requêtes HTTP simultanées : sous
-  concurrence, l'unique processus Python sature environ un cœur (80 à 87 %),
+  concurrence 4, l'unique processus Python occupe 71 à 83 % d'un cœur,
   car le GIL sérialise la boucle d'événements et le thread pool. Le modèle
   n'active pas le parallélisme interne (`n_jobs=1` pour la variante forêt).
 - **Cible :** prototype local, avec un Dockerfile fourni. L'image n'a pas été
