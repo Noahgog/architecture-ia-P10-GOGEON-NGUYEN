@@ -6,9 +6,49 @@
 
 **Dépôt public GitHub :** https://github.com/Noahgog/architecture-ia-P10-GOGEON-NGUYEN
 
-Les deux étudiants ont réalisé le projet en binôme sur le PC de Noah. Les
-contributions sont collectives : interface, API, modèle, expérimentations et
-documentation, sans répartition individuelle distincte.
+Nous avons réalisé ce projet ensemble, en partageant le développement de
+l'interface et de l'API, le choix et l'évaluation du modèle, les
+expérimentations et la rédaction des livrables.
+
+## Sujet et objectifs P10
+
+**Intitulé du sujet : P10 - IA as a Service avec FastAPI**
+
+**Guide :** *Guide projet étudiant - Architectures de l'IA*
+
+**Contexte :** un modèle entraîné doit devenir un service utilisable par une application.
+
+**Objectif :** passer du modèle à une API d'inférence et mesurer la latence bout-en-bout.
+
+L'architecture étudiée suit le flux demandé :
+`Client → API FastAPI → preprocessing → modèle → postprocessing → réponse`.
+Le traitement des catégories, l'inférence et la formation de la réponse sont
+mesurés séparément afin de quantifier le coût ajouté par le service.
+
+| Travail demandé | Ce que nous avons réalisé |
+|---|---|
+| Choisir un petit modèle existant | Nous avons comparé une régression logistique à une baseline majoritaire et à une forêt aléatoire sur le même holdout; nous retenons la logistique. Voir [baseline](#04-baseline-et-solution-retenue) et [comparaison des variantes](#05-comparaison-des-variantes). |
+| Créer `/predict` | Endpoint FastAPI avec validation Pydantic, encodage des catégories, prédiction et réponse JSON. Voir [code API](../app/main.py). |
+| Mesurer la latence modèle seule | Mesure hors API et comparaison logistique/forêt; les campagnes mesurent aussi la durée d'inférence dans le serveur. Voir [variantes](#05-comparaison-des-variantes) et [benchmarks](#06-benchmarks-obligatoires). |
+| Mesurer la latence API | Cinq répétitions de 200 requêtes sur Apple M5 et Intel Windows, avec les mêmes états secteur comparés séparément. |
+| Tester des requêtes successives et concurrentes | C1 et C4 sont mesurées; une seule requête ou quatre clients concurrents décrivent la charge client, pas un nombre de workers à déployer. |
+| Comparer batch et requête unitaire | Tailles de batch 1, 4 et 16, avec débit en requêtes/s et instances/s. |
+| Livrables | Code API, scripts de charge, tableaux et preuves brutes, schémas dans [l'architecture](architecture.md). |
+
+### Mesures attendues par le guide
+
+Les chiffres API ci-dessous comparent les deux campagnes secteur; le choix du
+modèle est comparé aux variantes sur le même jeu et le même holdout. Les
+campagnes et leurs `summary.csv` constituent la source des mesures.
+
+| Métrique | Apple M5, secteur | Intel Windows, secteur | Comparaison et preuve |
+|---|---:|---:|---|
+| Latence modèle p50, C1/B1 | 0,8362 ms | 1,2971 ms | Logistique seule : 0,8425 ms contre 5,1160 ms pour la forêt (×6,1 plus lente); [comparaison](../results/evidence/model_comparison_logistic.json) et [forêt](../results/evidence/model_comparison_random_forest.json). |
+| Latence API p95, C1/B1 | 2,0307 ms | 32,7506 ms | Même alimentation secteur; [résumés Mac](../results/evidence/benchmark_2026-12-17_mac_secteur/summary.csv) et [Windows](../results/evidence/benchmark_2026-12-17_secteur/summary.csv). |
+| Throughput HTTP, C1/B1 | 556,5097 req/s | 59,2478 req/s | À charge C4/B1 : 775,9405 contre 258,3846 req/s; mêmes [résumés](../results/evidence/benchmark_2026-12-17_mac_secteur/summary.csv) et [Windows](../results/evidence/benchmark_2026-12-17_secteur/summary.csv). |
+| Taux d'erreur HTTP valide | 0 % | 0 % | Aucun échec sur les 6 000 requêtes de chaque campagne; détails dans les résumés cités ci-dessus. |
+| CPU / GPU | CPU 63,6 % en C1/B1, 91,6 % en C4/B1; GPU non utilisé | CPU 34,8 % en C1/B1, 75,0 % en C4/B1; GPU non utilisé | Inférence CPU, GPU non pertinent pour ce modèle; pourcentages CPU par processus/mesure, non normalisés entre systèmes. |
+| Overhead du service (critère P10), C1/B1 | 0,8481 ms (49,43 %) | 6,8926 ms (68,91 %) | Décomposition modèle/framework/transport dans le tableau de [comparaison secteur](#06-benchmarks-obligatoires). |
 
 ## 01. Produit
 
@@ -513,7 +553,8 @@ python -m scripts.run_campaign --output-dir results/evidence/benchmark_<date> \
 
 ### Quel est le principal goulot d'étranglement observé ?
 
-Le calcul du modèle est négligeable : environ 8 multiplications-additions et
+Nous observons que le calcul du modèle est négligeable : environ
+8 multiplications-additions et
 0,84 ms de modèle seul p50 sur le Mac, contre 1,30 ms sur Windows secteur.
 Le coût autour de l'inférence domine. En C1/B1, l'overhead du service vaut
 0,85 ms (49,43 % de la latence) sur Mac secteur et 6,89 ms (68,91 %) sur
@@ -524,7 +565,7 @@ cause exacte n'est pas isolée. Sous C4, le CPU du service monte à 91,6–95,0 
 d'un cœur sur Mac et 71–83 % sur Windows : un seul worker Python devient le
 goulot sous concurrence.
 
-### Quel compromis accuracy / latence / mémoire / throughput avez-vous retenu ?
+### Quel compromis accuracy / latence / mémoire / throughput avons-nous retenu ?
 
 Nous gardons la régression logistique : 57,23 % de balanced accuracy,
 un artefact de 17 473 octets, au plus 172,92 MiB de RSS sur le Mac secteur
@@ -535,9 +576,10 @@ le débit (258 req/s), mais pas le p95 (34,60 ms). Le serveur cible
 reste un worker Uvicorn servant l'artefact vérifié. C1/C4 et B1/B4/B16 sont
 des conditions de charge côté clients, non une configuration à déployer.
 
-### Pourquoi votre architecture est-elle préférable à l'alternative testée ?
+### Pourquoi l'architecture que nous avons retenue est-elle préférable à l'alternative testée ?
 
-La forêt aléatoire est moins précise sur ce split : 56,76 % de balanced
+Nous préférons la régression logistique à la forêt aléatoire, moins précise
+sur ce split : 56,76 % de balanced
 accuracy contre 57,23 %. Mesurée hors API sur la même machine (Apple M5),
 son p50 d'inférence est environ 6,1 fois plus élevé, son pickle environ
 16 300 fois plus volumineux (212 Mo contre 13 Ko), et son pic RSS passe de
@@ -553,34 +595,34 @@ n'augmentent le débit que de 0 à 43 % tout en multipliant la mémoire par 2
 à 4 (au-delà de la cible de 256 MiB). Le goulot de cette machine est
 l'attente côté transport, que des workers supplémentaires ne suppriment pas.
 
-### Quelles métriques faudrait-il monitorer après déploiement ?
+### Quelles métriques devrions-nous monitorer après déploiement ?
 
-- **Latence :** latence API p50/p95/p99 et sa décomposition (modèle,
+- **Latence :** nous suivrions les latences API p50/p95/p99 et leur décomposition (modèle,
   framework via `x-server-time-ms`, transport), car c'est l'overhead qui
   domine.
-- **Charge :** débit en requêtes/s et en instances/s, taille moyenne des
+- **Charge :** nous suivrions le débit en requêtes/s et en instances/s, la taille moyenne des
   batchs, CPU et RSS du processus, concurrence active.
-- **Erreurs :** erreurs HTTP 422 et 5xx.
-- **Machine :** état d'alimentation et fréquence effective du CPU. Sur le
+- **Erreurs :** nous suivrions les erreurs HTTP 422 et 5xx.
+- **Machine :** nous suivrions l'état d'alimentation et la fréquence effective du CPU. Sur le
   portable Intel, la batterie rend le modèle 1,8 fois plus lent ; sur
   l'Apple M5, l'effet mesuré est négligeable.
-- **Modèle :** provenance du modèle servi (`/model/info`), taux de
-  catégories inconnues (`unknown_category_rate`, déjà exposé et testé par le
-  scénario de dérive), taux de prédiction par classe et, dès que des
-  résultats réels arrivent, la balanced accuracy.
+- **Modèle :** nous suivrions la provenance du modèle servi (`/model/info`),
+  le taux de catégories inconnues (`unknown_category_rate`, déjà exposé et
+  testé par le scénario de dérive), le taux de prédiction par classe et,
+  dès que des résultats réels arrivent, la balanced accuracy.
 
-### Quelle serait votre prochaine amélioration si vous aviez plus de temps ?
+### Quelle serait notre prochaine amélioration si nous avions plus de temps ?
 
-1. Isoler la queue de transport mesurée sur Windows en contrôlant le plan
+1. Nous isolerions la queue de transport mesurée sur Windows en contrôlant le plan
    d'alimentation, le client HTTP keep-alive et les versions logicielles;
    la comparaison actuelle ne permet pas d'en identifier la cause.
-2. Mesurer la variante multi-workers sur l'Apple M5, où un seul worker
-   sature son cœur sous concurrence : c'est là qu'elle devrait être
-   rentable, si le budget mémoire est relevé.
-3. Réduire le coût fixe par appel en encodant le one-hot directement en
+2. Nous mesurerions la variante multi-workers sur l'Apple M5, où un worker
+   sature son cœur sous concurrence, puis comparerions débit, latence, CPU
+   agrégé et RSS de l'arbre de processus.
+3. Nous réduirions le coût fixe par appel en encodant le one-hot directement en
    indices (8 colonnes actives) avant `LogisticRegression`.
 
-**Décision finale :** conserver la régression logistique, servie comme
+**Décision finale :** nous conservons la régression logistique, servie comme
 artefact versionné par une API FastAPI CPU avec un worker Uvicorn. L'Apple M5
 sur secteur est la référence d'exécution et satisfait les cibles C1/B1; Intel
 Windows secteur reste une comparaison équitable d'alimentation, mais ne

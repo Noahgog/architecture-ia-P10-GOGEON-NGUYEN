@@ -9,14 +9,12 @@ pour les matchs classés de Brawl Stars.
 
 ## Équipe et contributions
 
-| Étudiant·e | Contribution |
-|---|---|
-| Noah Gogeon | Travail réalisé en binôme avec Enzo : interface, API, modèle, évaluations et livrables. |
-| Enzo Nguyen | Travail réalisé en binôme avec Noah : interface, API, modèle, évaluations et livrables. |
+Nous, Noah Gogeon et Enzo Nguyen, avons réalisé ce projet ensemble, en
+partageant le développement de l'interface et de l'API, le choix et
+l'évaluation du modèle, les expérimentations et la rédaction des livrables.
 
 **Référence du projet choisi :** P10 - IA as a Service avec FastAPI. Le projet
-garde son titre **Brawlédiction**. Les deux étudiants ont travaillé ensemble
-sur le PC de Noah, sans répartition individuelle distincte des tâches.
+garde son titre **Brawlédiction**.
 Pour la remise, transmettre le SHA exact de la branche soumise avec
 `git rev-parse HEAD`.
 

@@ -7,9 +7,9 @@
     @page { size: A4; margin: 10mm; }
     * { box-sizing: border-box; }
     body { margin: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; color: #1f2937; background: #eef2f6; }
-    .page { position: relative; width: 190mm; margin: 0 auto 6mm; padding: 12mm 14mm; overflow: visible; border: 1px solid #d8e0e8; border-radius: 4mm; background: #ffffff; break-after: page; break-inside: avoid-page; }
+    .page { position: relative; width: 190mm; margin: 0 auto 4mm; padding: 8mm 11mm; overflow: visible; border: 1px solid #d8e0e8; border-radius: 3mm; background: #ffffff; break-after: auto; break-inside: auto; }
     .page:last-child { break-after: auto; }
-    .cover { display:flex; flex-direction:column; justify-content:space-between; background: linear-gradient(135deg,#f8fafc,#dce7f1); }
+    .cover { display:flex; flex-direction:column; justify-content:space-between; background: linear-gradient(135deg,#f8fafc,#dce7f1); break-after: page; }
     .cover::after { content:""; position:absolute; inset:0; border:8mm solid rgba(37,99,235,.08); pointer-events:none; }
     .eyebrow { color:#2563eb; font-size:10pt; font-weight:800; letter-spacing:.16em; text-transform:uppercase; }
     h1 { margin:4mm 0 2mm; max-width:150mm; font-size:34pt; line-height:1.02; }
@@ -41,6 +41,7 @@
     .decision strong { color:#1d4ed8; }
     ul { margin:1mm 0 0; padding-left:5mm; }
     .small { font-size:8.5pt; } .pass { color:#15803d; font-weight:800; } .partial { color:#a16207; font-weight:800; }
+    h2, h3, table, ul, .card, .decision, .grid, .flow, .wide-image, .screenshot { break-inside: avoid-page; }
   </style>
 </head>
 <body>
@@ -48,7 +49,30 @@
     <div><div class="eyebrow">Projet P10 · IA as a Service</div><h1>Brawlédiction</h1><p class="subtitle">Prédiction du vainqueur d'un set Ranked Brawl Stars avec FastAPI</p></div>
     <div class="decision" style="margin-bottom:4mm"><strong>Référence du projet choisi</strong><p>P10 - IA as a Service avec FastAPI</p><strong>Dépôt public GitHub</strong><p>https://github.com/Noahgog/architecture-ia-P10-GOGEON-NGUYEN</p></div>
     <div class="authors"><div><strong>Noah Gogeon</strong><span>ESEO</span></div><div style="text-align:right"><strong>Enzo Nguyen</strong><span>ESEO</span></div></div>
-    <p class="small">Travail réalisé en binôme sur le PC de Noah; les contributions aux développements, expérimentations et livrables sont collectives.</p>
+    <p class="small">Nous avons réalisé ce projet ensemble, en partageant le développement, les expérimentations et les livrables.</p>
+  </section>
+
+  <section class="page">
+    <div class="eyebrow">00 · Sujet et objectifs</div><h2>P10 - IA as a Service avec FastAPI</h2>
+    <p><strong>Guide projet étudiant - Architectures de l'IA.</strong> Le sujet part du constat qu'un modèle entraîné doit devenir un service utilisable par une application. Notre objectif est de passer du modèle à une API d'inférence et de mesurer la latence bout-en-bout.</p>
+    <div class="grid">
+      <div class="card"><h3>Contexte</h3><p>Un modèle entraîné doit être accessible par un client applicatif au moyen d'un service fiable.</p></div>
+      <div class="card"><h3>Objectif</h3><p>Créer une API FastAPI autour du modèle et mesurer séparément l'inférence et le coût complet vu par le client.</p></div>
+    </div>
+    <div class="flow" style="margin-top:4mm"><div>Client</div><b>→</b><div>FastAPI</div><b>→</b><div>Preprocessing</div><b>→</b><div>Modèle</div><b>→</b><div>Postprocessing</div><b>→</b><div>Réponse</div></div>
+    <h3 style="margin-top:5mm">Travail demandé et réponse du projet</h3>
+    <table>
+      <thead><tr><th>Attendu</th><th>Notre réalisation</th></tr></thead>
+      <tbody>
+        <tr><td>Choisir un petit modèle</td><td>Régression logistique comparée à une baseline majoritaire et à une forêt aléatoire.</td></tr>
+        <tr><td>Créer /predict</td><td>FastAPI, validation Pydantic, preprocessing, prédiction et réponse JSON.</td></tr>
+        <tr><td>Latence modèle et API</td><td>Mesures directes, serveur et client; décomposition de l'overhead P10.</td></tr>
+        <tr><td>Requêtes successives / concurrentes</td><td>Concurrences C1 et C4, avec cinq répétitions.</td></tr>
+        <tr><td>Batch contre unitaire</td><td>Tailles B1, B4 et B16; requêtes/s et instances/s distinguées.</td></tr>
+        <tr><td>Livrables</td><td>Code API, script de charge, tableaux de mesures et schéma d'architecture.</td></tr>
+      </tbody>
+    </table>
+    <div class="decision"><strong>Critère spécifique du sujet :</strong> nous quantifions l'overhead ajouté par le service autour du modèle, en distinguant framework et transport/client.</div>
   </section>
 
   <section class="page">
@@ -247,16 +271,16 @@
 
   <section class="page">
     <div class="eyebrow">11 · Conclusion</div><h2>Réponses aux questions d'ingénierie</h2>
-    <div class="card"><h3>Principal goulot</h3><p>Le modèle est négligeable. En C1/B1, l'overhead vaut 0,85 ms (49,43 %) sur M5 secteur contre 6,89 ms (68,91 %) sur Intel secteur; le transport seul vaut 0,63 contre 5,34 ms. La queue Windows persiste dans les deux états d'alimentation, mais sa cause n'est pas isolée. C4 pousse le CPU du worker à 91,6–95,0 % sur M5 et 71–83 % sur Intel.</p></div>
-    <div class="card" style="margin-top:4mm"><h3>Compromis retenu</h3><p>La régression garde 57,23 % de balanced accuracy et un artefact de 17 473 octets. Sur M5 secteur : p95 C1/B1 2,03 ms, 557 req/s et RSS max 172,92 MiB. L'Intel secteur n'atteint pas les cibles p95/débit en C1/B1. Le serveur cible est un worker Uvicorn servant l'artefact vérifié.</p></div>
-    <div class="card" style="margin-top:4mm"><h3>Pourquoi cette architecture ?</h3><p>La forêt est moins précise (56,76 %), environ 6,1 fois plus lente en p50, avec un pickle environ 16 300 fois plus volumineux et un RSS plus élevé. La régression offre donc meilleure qualité mesurée, latence plus faible, mémoire réduite et déploiement plus simple. Face à 2 ou 4 workers, le worker unique reste préférable sur l'Intel : 0 à 43 % de débit en plus pour ×2 à ×4 de mémoire.</p></div>
+    <div class="card"><h3>Quel est le principal goulot d'étranglement observé ?</h3><p>Nous observons que le calcul du modèle est négligeable face au coût autour de l'inférence. En C1/B1, l'overhead vaut 0,8481 ms (49,43 %) sur M5 secteur contre 6,8926 ms (68,91 %) sur Intel secteur; le transport seul vaut 0,6292 contre 5,3355 ms. La queue Windows persiste dans les deux états d'alimentation, mais sa cause n'est pas isolée. C4 pousse le CPU du worker à 91,6–95,0 % sur M5 et 71–83 % sur Intel.</p></div>
+    <div class="card" style="margin-top:4mm"><h3>Quel compromis accuracy / latence / mémoire / throughput avons-nous retenu ?</h3><p>Nous retenons la régression logistique : 57,23 % de balanced accuracy et un artefact de 17 473 octets. Sur M5 secteur : p95 C1/B1 2,0307 ms, 556,5097 req/s et RSS max 172,92 MiB. L'Intel secteur n'atteint pas les cibles p95/débit en C1/B1. Le serveur cible est un worker Uvicorn servant l'artefact vérifié.</p></div>
+    <div class="card" style="margin-top:4mm"><h3>Pourquoi l'architecture que nous avons retenue est-elle préférable à l'alternative testée ?</h3><p>Nous préférons la régression à la forêt, moins précise (56,76 %), environ 6,1 fois plus lente en p50, avec un pickle environ 16 300 fois plus volumineux et un RSS plus élevé. Sur Intel, 2 ou 4 workers ne font gagner que 0 à 43 % de débit pour 2 à 4 fois plus de mémoire; nous gardons donc un worker sur cette machine. La régression offre une meilleure qualité mesurée, une latence plus faible et un déploiement plus simple.</p></div>
   </section>
 
   <section class="page">
     <div class="eyebrow">11 · Conclusion</div><h2>Exploitation et décision finale</h2>
-    <div class="card" style="margin-top:4mm"><h3>Métriques à monitorer</h3><p>Latence p50/p95/p99 et sa décomposition, requêtes/s, instances/s, HTTP 422/5xx, CPU, RSS, concurrence active, taux de catégories inconnues (déjà exposé et testé), taux de prédiction par classe et, dès que possible, labels réels. Les endpoints <code>/health/ready</code> et <code>/metrics</code> doivent alimenter les alertes.</p></div>
-    <div class="decision"><h3>Prochaine amélioration</h3><p>Mesurer la variante multi-workers sur l'Apple M5, où un worker sature son cœur sous charge. Isoler la queue de transport observée sur Windows (client keep-alive, plan d'alimentation). Remplacer le coût fixe de scikit-learn par un calcul direct sur les 8 indices actifs.</p></div>
-    <div class="decision"><h3>Décision finale</h3><p><strong>Conserver la régression logistique</strong>, les entrées mode/carte/brawlers et l'API FastAPI CPU : meilleur compromis mesuré pour ce prototype.</p></div>
+    <div class="card" style="margin-top:4mm"><h3>Quelles métriques devrions-nous monitorer après déploiement ?</h3><p>Nous suivrions les latences p50/p95/p99, requêtes/s, instances/s, HTTP 422/5xx, CPU, RSS, concurrence, longueur de queue, taux de catégories inconnues exposé par <code>unknown_category_rate</code>, taux de prédiction par classe et labels réels. Les endpoints <code>/health/ready</code> et <code>/metrics</code> alimenteraient les alertes.</p></div>
+    <div class="decision"><h3>Quelle serait notre prochaine amélioration si nous avions plus de temps ?</h3><p>Nous mesurerions la variante multi-workers sur l'Apple M5, où un worker sature son cœur sous charge, puis comparerions débit, latence, CPU et RSS agrégés de l'arbre de processus. Nous isolerions aussi la queue de transport observée sur Windows et réduirions le coût fixe de scikit-learn.</p></div>
+    <div class="decision"><h3>Décision finale</h3><p><strong>Nous conservons la régression logistique</strong>, les entrées mode/carte/brawlers et l'API FastAPI CPU : c'est le meilleur compromis mesuré pour notre prototype.</p></div>
     <h3 style="margin-top:5mm">Limites</h3>
     <ul><li>Échantillon de 20 000 entrées obtenu par mélange borné, pas tirage global</li><li>Un seul holdout sur une saison</li><li>Matériels, systèmes et certaines versions logicielles différents; la cause de la queue Windows n'est pas isolée</li><li>Mesures natives hors conteneur; Docker n'a pas été construit ni testé</li><li>Multi-workers mesurés sur l'Intel seulement ; dérive étudiée sur un scénario simulé</li></ul>
   </section>
