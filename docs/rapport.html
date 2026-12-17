@@ -7,15 +7,15 @@
     @page { size: A4; margin: 10mm; }
     * { box-sizing: border-box; }
     body { margin: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; color: #1f2937; background: #eef2f6; }
-    .page { position: relative; width: 190mm; margin: 0 auto 4mm; padding: 8mm 11mm; overflow: visible; border: 1px solid #d8e0e8; border-radius: 3mm; background: #ffffff; break-after: auto; break-inside: auto; }
+    .page { position: relative; width: 190mm; margin: 0 auto 4mm; padding: 8mm 11mm; overflow: visible; border: 1px solid #d8e0e8; border-radius: 3mm; background: #ffffff; break-after: auto; break-inside: avoid-page; }
     .page:last-child { break-after: auto; }
     .cover { display:flex; flex-direction:column; justify-content:space-between; background: linear-gradient(135deg,#f8fafc,#dce7f1); break-after: page; }
     .cover::after { content:""; position:absolute; inset:0; border:8mm solid rgba(37,99,235,.08); pointer-events:none; }
     .eyebrow { color:#2563eb; font-size:10pt; font-weight:800; letter-spacing:.16em; text-transform:uppercase; }
     h1 { margin:4mm 0 2mm; max-width:150mm; font-size:34pt; line-height:1.02; }
-    h2 { margin:0 0 6mm; font-size:22pt; }
-    h3 { margin:0 0 2mm; font-size:12pt; color:#1d4ed8; }
-    p, li { color:#475569; line-height:1.42; }
+    h2 { margin:0 0 6mm; font-size:22pt; break-after: avoid-page; }
+    h3 { margin:0 0 2mm; font-size:12pt; color:#1d4ed8; break-after: avoid-page; }
+    p, li { color:#475569; line-height:1.42; orphans:3; widows:3; }
     p { margin:0 0 3mm; }
     .subtitle { max-width:145mm; font-size:15pt; line-height:1.35; }
     .authors { display:flex; justify-content:space-between; align-items:end; padding-top:5mm; border-top:1px solid #d8e0e8; }
@@ -41,7 +41,7 @@
     .decision strong { color:#1d4ed8; }
     ul { margin:1mm 0 0; padding-left:5mm; }
     .small { font-size:8.5pt; } .pass { color:#15803d; font-weight:800; } .partial { color:#a16207; font-weight:800; }
-    h2, h3, table, ul, .card, .decision, .grid, .flow, .wide-image, .screenshot { break-inside: avoid-page; }
+    h2, h3, table, tr, ul, .card, .decision, .grid, .flow, .wide-image, .screenshot { break-inside: avoid-page; }
   </style>
 </head>
 <body>
