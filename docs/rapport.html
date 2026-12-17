@@ -6,40 +6,41 @@
   <style>
     @page { size: A4; margin: 10mm; }
     * { box-sizing: border-box; }
-    body { margin: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; color: #f5f6fa; background: #10131d; }
-    .page { position: relative; width: 190mm; min-height: 277mm; margin: 0 auto 6mm; padding: 12mm 14mm; overflow: hidden; border: 1px solid #454e68; border-radius: 4mm; background: linear-gradient(135deg, rgba(31,38,62,.97), rgba(17,21,34,.99)); break-after: page; }
+    body { margin: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; color: #1f2937; background: #eef2f6; }
+    .page { position: relative; width: 190mm; margin: 0 auto 6mm; padding: 12mm 14mm; overflow: visible; border: 1px solid #d8e0e8; border-radius: 4mm; background: #ffffff; break-after: page; break-inside: avoid-page; }
     .page:last-child { break-after: auto; }
-    .cover { display:flex; flex-direction:column; justify-content:space-between; background: linear-gradient(120deg, rgba(16,19,29,.78), rgba(27,32,48,.86)), url("interface-home.png") center/cover; }
-    .cover::after { content:""; position:absolute; inset:0; border:8mm solid rgba(101,91,181,.12); pointer-events:none; }
-    .eyebrow { color:#cabfff; font-size:10pt; font-weight:800; letter-spacing:.16em; text-transform:uppercase; }
+    .cover { display:flex; flex-direction:column; justify-content:space-between; background: linear-gradient(135deg,#f8fafc,#dce7f1); }
+    .cover::after { content:""; position:absolute; inset:0; border:8mm solid rgba(37,99,235,.08); pointer-events:none; }
+    .eyebrow { color:#2563eb; font-size:10pt; font-weight:800; letter-spacing:.16em; text-transform:uppercase; }
     h1 { margin:4mm 0 2mm; max-width:150mm; font-size:34pt; line-height:1.02; }
     h2 { margin:0 0 6mm; font-size:22pt; }
-    h3 { margin:0 0 2mm; font-size:12pt; color:#cabfff; }
-    p, li { color:#d7dced; line-height:1.42; }
+    h3 { margin:0 0 2mm; font-size:12pt; color:#1d4ed8; }
+    p, li { color:#475569; line-height:1.42; }
     p { margin:0 0 3mm; }
     .subtitle { max-width:145mm; font-size:15pt; line-height:1.35; }
-    .authors { display:flex; justify-content:space-between; align-items:end; padding-top:5mm; border-top:1px solid #454e68; }
-    .authors strong { display:block; font-size:16pt; } .authors span { color:#cabfff; }
+    .authors { display:flex; justify-content:space-between; align-items:end; padding-top:5mm; border-top:1px solid #d8e0e8; }
+    .authors strong { display:block; font-size:16pt; } .authors span { color:#2563eb; }
     .grid { display:grid; grid-template-columns:repeat(2,1fr); gap:4mm; }
     .grid.three { grid-template-columns:repeat(3,1fr); }
-    .card { padding:4mm 5mm; border:1px solid #454e68; border-radius:3mm; background:rgba(20,24,39,.82); }
+    .card { padding:4mm 5mm; border:1px solid #d8e0e8; border-radius:3mm; background:#f8fafc; }
     .metric { text-align:center; padding:6mm 3mm; }
-    .metric strong { display:block; color:#cabfff; font-size:22pt; } .metric span { color:#d7dced; font-size:9pt; }
+    .metric strong { display:block; color:#2563eb; font-size:22pt; } .metric span { color:#475569; font-size:9pt; }
     .flow { display:flex; align-items:center; justify-content:space-between; gap:2mm; margin:4mm 0; text-align:center; }
-    .flow div { flex:1; padding:3mm 2mm; border:1px solid #7d70cd; border-radius:3mm; background:#24203c; font-weight:700; }
-    .flow b { color:#cabfff; }
-    .screenshot { width:100%; max-height:205mm; border:1px solid #454e68; border-radius:3mm; object-fit:contain; }
-    .wide-image { width:100%; margin:3mm 0 0; border:1px solid #454e68; border-radius:3mm; background:#f4f6fa; }
+    .flow div { flex:1; padding:3mm 2mm; border:1px solid #93c5fd; border-radius:3mm; background:#eff6ff; font-weight:700; }
+    .flow b { color:#2563eb; }
+    .screenshot { width:100%; max-height:205mm; border:1px solid #d8e0e8; border-radius:3mm; object-fit:contain; }
+    .product-screenshot { max-height:145mm; }
+    .wide-image { width:100%; margin:3mm 0 0; border:1px solid #d8e0e8; border-radius:3mm; background:#f4f6fa; }
     table { width:100%; border-collapse:collapse; font-size:8.7pt; }
-    th,td { padding:2.4mm 2.4mm; border-bottom:1px solid #454e68; text-align:left; vertical-align:top; }
-    th { color:#cabfff; } td:last-child,th:last-child { text-align:right; }
+    th,td { padding:2.4mm 2.4mm; border-bottom:1px solid #d8e0e8; text-align:left; vertical-align:top; }
+    th { color:#2563eb; } td:last-child,th:last-child { text-align:right; }
     .benchmark-api { table-layout:fixed; font-size:7pt; }
     .benchmark-api th,.benchmark-api td { padding:1.5mm .7mm; white-space:nowrap; }
-    .tag { display:inline-block; margin-top:2mm; padding:1.8mm 3mm; border:1px solid #7d70cd; border-radius:999px; color:#cabfff; background:#24203c; font-size:8.5pt; font-weight:800; }
-    .decision { margin-top:4mm; padding:4mm 5mm; border:1px solid #8a7dff; border-radius:3mm; background:#a99dff18; }
-    .decision strong { color:#cabfff; }
+    .tag { display:inline-block; margin-top:2mm; padding:1.8mm 3mm; border:1px solid #93c5fd; border-radius:999px; color:#1d4ed8; background:#eff6ff; font-size:8.5pt; font-weight:800; }
+    .decision { margin-top:4mm; padding:4mm 5mm; border:1px solid #93c5fd; border-radius:3mm; background:#eff6ff; }
+    .decision strong { color:#1d4ed8; }
     ul { margin:1mm 0 0; padding-left:5mm; }
-    .small { font-size:8.5pt; } .pass { color:#b9dfc2; font-weight:800; } .partial { color:#f5cf7a; font-weight:800; }
+    .small { font-size:8.5pt; } .pass { color:#15803d; font-weight:800; } .partial { color:#a16207; font-weight:800; }
   </style>
 </head>
 <body>
@@ -57,7 +58,7 @@
       <div class="card"><h3>Sorties du service</h3><ul><li>Équipe gagnante</li><li>Confiance du modèle</li><li>Latence d'inférence</li></ul></div>
     </div>
     <div class="flow"><div>Client</div><b>→</b><div>Pydantic</div><b>→</b><div>One-hot</div><b>→</b><div>Logistic</div><b>→</b><div>JSON</div></div>
-    <img class="screenshot" src="interface-resultat.png" alt="Résultat de l'application">
+    <img class="screenshot product-screenshot" src="interface-resultat.png" alt="Résultat de l'application">
     <div class="tag">Application locale : http://127.0.0.1:8001</div>
   </section>
 
@@ -121,12 +122,19 @@
   </section>
 
   <section class="page">
-    <div class="eyebrow">06 · Profiling</div><h2>Protocole de charge</h2>
-    <div class="grid">
-      <div class="card"><h3>Mesures</h3><ul><li>5 échauffements</li><li>200 requêtes chronométrées</li><li>2 exécutions</li><li>Batches 1, 4 et 16</li><li>Concurrences 1 et 4</li></ul></div>
-      <div class="card"><h3>Indicateurs</h3><ul><li>p50, p95, p99 HTTP</li><li>requêtes/s et instances/s</li><li>erreurs HTTP</li><li>CPU normalisé et RSS</li></ul></div>
-    </div>
-    <table class="benchmark-api" style="margin-top:5mm">
+    <div class="eyebrow">06 · Benchmarks obligatoires</div><h2>Mesurer, répéter, concurrencer, comparer</h2>
+    <p>Chaque combinaison est exécutée avec 5 échauffements puis 200 requêtes chronométrées; deux répétitions sont conservées.</p>
+    <h3>3 · Latence modèle seule</h3>
+    <table>
+      <thead><tr><th>Batch</th><th>p50 modèle</th><th>p95 modèle</th><th>p99 modèle</th></tr></thead>
+      <tbody>
+        <tr><td>1</td><td>0,5128–1,0024 ms</td><td>0,5615–1,1019 ms</td><td>0,6326–1,3058 ms</td></tr>
+        <tr><td>4</td><td>0,5087–0,9938 ms</td><td>0,5595–1,0595 ms</td><td>0,6115–1,2219 ms</td></tr>
+        <tr><td>16</td><td>0,5270–1,0342 ms</td><td>0,5982–1,1323 ms</td><td>0,6613–1,2892 ms</td></tr>
+      </tbody>
+    </table>
+    <h3 style="margin-top:5mm">4 · Latence API</h3>
+    <table class="benchmark-api">
       <thead><tr><th>C/B</th><th>p50 ms</th><th>p95 ms</th><th>p99 ms</th><th>req/s</th><th>instances/s</th><th>RSS MiB</th></tr></thead>
       <tbody>
         <tr><td>C1/B1</td><td>1,691–3,185</td><td>1,885–3,573</td><td>2,052–4,122</td><td>305–572</td><td>305–572</td><td>162,0–183,6</td></tr>
@@ -137,6 +145,12 @@
         <tr><td>C4/B16</td><td>5,103–5,494</td><td>6,895–6,995</td><td>7,669–18,524</td><td>707–762</td><td>11,31–12,19k</td><td>162,2–163,6</td></tr>
       </tbody>
     </table>
+  </section>
+
+  <section class="page">
+    <div class="eyebrow">06 · Benchmarks obligatoires</div><h2>Lecture des résultats de charge</h2>
+    <div class="decision"><h3>5 · Requêtes successives et concurrentes</h3><p>C1 exécute 200 requêtes successives; C4 répartit 200 requêtes sur quatre appels simultanés. Deux répétitions sont conservées. C4 augmente le débit mais porte le CPU serveur à 94,6–96,7 % en C4/B16; le p99 maximal de 18,524 ms doit être surveillé.</p></div>
+    <div class="decision"><h3>6 · Batch 16 contre requête unitaire</h3><p>C1/B1 : 304,7–572,0 instances/s. C1/B16 : 4 705,8–8 860,8 instances/s, soit environ 15–16×. C4/B1 : 686,7–730,5 instances/s. C4/B16 : 11 310,1–12 185,5 instances/s, soit environ 16–17×. Le batch augmente le throughput, sans garantir une latence p50 plus faible.</p></div>
     <img class="wide-image" src="benchmark_latency_throughput.svg" alt="Graphique de benchmark">
   </section>
 
@@ -176,14 +190,33 @@
   </section>
 
   <section class="page">
-    <div class="eyebrow">10 · Conclusion</div><h2>Décision d'ingénierie</h2>
-    <div class="grid">
-      <div class="card"><h3>Goulot</h3><p>Le coût HTTP et l'ordonnancement sous concurrence sont plus visibles que l'inférence du modèle seul.</p></div>
-      <div class="card"><h3>Compromis</h3><p>La régression atteint 57,23 % de balanced accuracy; la forêt est environ 6,1 fois plus lente en p50 et son pickle fait 211,6 MB.</p></div>
-    </div>
-    <div class="decision"><h3>Conclusion</h3><p><strong>Conserver la régression logistique</strong> pour son compromis entre qualité, latence, mémoire et simplicité.</p></div>
-    <h3 style="margin-top:6mm">Limites</h3>
-    <ul><li>Échantillon de 20 000 entrées obtenu par mélange borné, pas tirage global</li><li>Un seul holdout sur une saison</li><li>Deux répétitions locales, pas une campagne statistique longue</li><li>Mesures hors conteneur sur Apple M5; le p99 maximal (18,524 ms) apparaît sous charge en C4/B16 et reste à surveiller</li><li>La dérive du modèle n'est pas encore calculée</li></ul>
+    <div class="eyebrow">10 · Livrables</div><h2>Ce qui est remis</h2>
+    <table>
+      <thead><tr><th>Livrable</th><th>Preuve dans le dépôt</th></tr></thead>
+      <tbody>
+        <tr><td>Code API</td><td><code>app/main.py</code> : FastAPI, validation, endpoints et métriques</td></tr>
+        <tr><td>Notebook/script de charge</td><td><code>scripts/benchmark.py</code> : modèle seul, API, concurrence, batch, CPU/RSS</td></tr>
+        <tr><td>Tableau de mesures</td><td><code>results/evidence/api_concurrency*_repeat*.csv</code> : C1/C4, B1/B4/B16</td></tr>
+        <tr><td>Schéma d'architecture</td><td><code>docs/architecture.md</code> : flux logique, matériel et cible de déploiement</td></tr>
+      </tbody>
+    </table>
+    <div class="decision"><h3>Reproduction</h3><p>Les commandes de préparation, d'évaluation, de test et de benchmark sont décrites dans le rapport; les CSV bruts restent séparés pour conserver les valeurs non arrondies.</p></div>
+  </section>
+
+  <section class="page">
+    <div class="eyebrow">11 · Conclusion</div><h2>Réponses aux questions d'ingénierie</h2>
+    <div class="card"><h3>Principal goulot</h3><p>Le modèle seul n'est pas le goulot : son p50 vaut 0,5087–1,0342 ms. Le coût HTTP, l'ordonnancement et la queue deviennent limitants sous concurrence. C4/B16 atteint 94,6–96,7 % CPU serveur et un p99 de 18,524 ms.</p></div>
+    <div class="card" style="margin-top:4mm"><h3>Compromis retenu</h3><p>La régression garde 57,23 % de balanced accuracy, un p95 API C1/B1 de 1,8848–3,5731 ms, 161,98–183,64 MiB de RSS serveur et 304,7–572,0 req/s. C4/B16 atteint 11 310–12 186 instances/s.</p></div>
+    <div class="card" style="margin-top:4mm"><h3>Pourquoi cette architecture ?</h3><p>La forêt est moins précise (56,76 %), environ 6,1 fois plus lente en p50, avec un pickle environ 16 300 fois plus volumineux et un RSS plus élevé. La régression offre donc meilleure qualité mesurée, latence plus faible, mémoire réduite et déploiement plus simple.</p></div>
+  </section>
+
+  <section class="page">
+    <div class="eyebrow">11 · Conclusion</div><h2>Exploitation et décision finale</h2>
+    <div class="card" style="margin-top:4mm"><h3>Métriques à monitorer</h3><p>Latence p50/p95/p99, requêtes/s, instances/s, HTTP 422/5xx, CPU, RSS, concurrence active, longueur de queue, distribution des entrées, dérive et labels réels. Les endpoints <code>/health/ready</code> et <code>/metrics</code> doivent alimenter les alertes.</p></div>
+    <div class="decision"><h3>Prochaine amélioration</h3><p>Tester un batching dynamique avec plusieurs workers Uvicorn sur une image Docker, puis recalibrer les seuils de batch et de concurrence sur le matériel de production pour vérifier le p99.</p></div>
+    <div class="decision"><h3>Décision finale</h3><p><strong>Conserver la régression logistique</strong>, les entrées mode/carte/brawlers et l'API FastAPI CPU : meilleur compromis mesuré pour ce prototype.</p></div>
+    <h3 style="margin-top:5mm">Limites</h3>
+    <ul><li>Échantillon de 20 000 entrées obtenu par mélange borné, pas tirage global</li><li>Un seul holdout sur une saison</li><li>Deux répétitions locales, pas une campagne statistique longue</li><li>Mesures hors conteneur sur Apple M5; p99 C4/B16 à surveiller</li><li>Dérive du modèle non calculée</li></ul>
   </section>
 </body>
 </html>
