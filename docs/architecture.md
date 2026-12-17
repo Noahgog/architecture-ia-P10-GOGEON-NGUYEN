@@ -6,30 +6,60 @@ flowchart LR
     A --> V[Validation Pydantic]
     V --> P[One-hot encoding des catégories]
     P --> M[Pipeline : OneHotEncoder + LogisticRegression]
-    D[(CSV local)] -.->|entraînement à la readiness| M
+    D[(CSV 20k, SHA-256 épinglé)] -->|scripts/train_model.py, hors ligne| ART[(artifacts/model.joblib)]
+    ART -.->|chargé au démarrage, empreinte vérifiée| M
     M --> Q[Postprocessing victoire + confiance]
-    Q --> J[Réponse JSON]
-    B[Benchmark] -.->|PID optionnel : CPU/RSS| A
+    Q --> J[Réponse JSON + x-server-time-ms]
+    B[Benchmark] -.->|/model/info : même modèle ? PID serveur| A
 ```
+
+### Frontières de mesure
+
+```mermaid
+flowchart LR
+    C1([Client : début api_ms]) --> U[Uvicorn : TCP + parsing HTTP]
+    U --> SA([Début server_ms])
+    SA --> V2[Lecture du corps + Pydantic]
+    V2 --> TP[Thread pool AnyIO]
+    TP --> MM[predict_proba : server_model_ms]
+    MM --> S[Sérialisation JSON]
+    S --> SB([Fin server_ms : en-têtes envoyés])
+    SB --> C2([Client : fin api_ms])
+```
+
+- overhead framework = `server_ms − server_model_ms` ;
+- overhead transport/client = `api_ms − server_ms` (inclut le parsing HTTP
+  d'Uvicorn, hors application ASGI) ;
+- overhead du service = `api_ms − server_model_ms`.
 
 ## Architecture matérielle et cible de déploiement
 
 ```mermaid
 flowchart LR
     U[Utilisateur / navigateur] -->|HTTP local| API[FastAPI + scikit-learn]
-    DATA[(CSV Ranked préparé)] -->|apprentissage initial| API
-    CPU[Apple M5<br/>10 cœurs logiques] --- API
-    RAM[RAM hôte : 16 GiB] --- API
+    DATA[(CSV Ranked préparé)] -->|entraînement hors ligne| ART
+    ART[(Artefact joblib 17 Kio)] -->|chargement 2,6 ms| API
+    CPU[Campagne API : Intel Core Ultra 7 155H<br/>1 processus = 1 cœur utilisé] --- API
+    RAM[RAM hôte : 15,4 GiB<br/>RSS serveur ≤ 186 MiB] --- API
     BENCH[Client de benchmark CPU] -->|batch + concurrence contrôlée| API
 ```
 
-- **Mesuré :** macOS 27.0.1, Apple M5, 10 CPU logiques, 16 GiB de RAM; API et
-  benchmark exécutés sur le même hôte via loopback.
+- **Mesuré :** qualité et variantes sur macOS 27.0.1, Apple M5, 10 CPU
+  logiques, 16 GiB (16/12) ; campagne API sur Windows 11, Intel Core Ultra 7
+  155H, 22 CPU logiques, 15,4 GiB, sur batterie avec CPU plafonné à 1,4 GHz
+  (17/12). API et benchmark exécutés sur le même hôte via loopback.
 - **Calcul :** CPU uniquement, `float64`, modèle scikit-learn synchrone; aucun
   GPU, CUDA, accélérateur ou FPGA n'est utilisé.
-- **Parallélisme :** les lots vectorisent les prédictions, et le benchmark
-  compare 1 et 4 requêtes HTTP simultanées. Le modèle n'active pas le
-  parallélisme interne (`n_jobs=1` pour la variante forêt).
+- **Calcul et mémoire du modèle :** 678 poids float64 (environ 5,4 Kio) ;
+  une instance n'active que 8 caractéristiques one-hot, soit environ
+  8 multiplications-additions par prédiction. La latence mesurée (environ
+  2,3 ms, quasi identique pour 1 ou 16 instances) est donc un coût fixe
+  d'appel scikit-learn, pas du calcul.
+- **Parallélisme :** les lots vectorisent les prédictions et amortissent ce
+  coût fixe. Le benchmark compare 1 et 4 requêtes HTTP simultanées : sous
+  concurrence, l'unique processus Python sature environ un cœur (80 à 87 %),
+  car le GIL sérialise la boucle d'événements et le thread pool. Le modèle
+  n'active pas le parallélisme interne (`n_jobs=1` pour la variante forêt).
 - **Cible :** prototype local, avec un Dockerfile fourni. L'image n'a pas été
   construite ni testée, Docker n'étant pas disponible sur le PC utilisé; les
   mesures sont donc natives et hors conteneur. Pour une cible edge, il faudrait
@@ -50,8 +80,11 @@ flowchart LR
   configurable pour mesurer le throughput sous charge.
 - disponibilité : endpoint de vie indépendant du modèle et endpoint de
   readiness vérifiant le chargement des données et du pipeline ;
-- cycle de vie : modèle chargé à la première requête ou au contrôle de
-  readiness, avec verrou pour éviter plusieurs initialisations concurrentes.
+- cycle de vie : artefact `artifacts/model.joblib` chargé à la première
+  requête ou au contrôle de readiness, avec verrou pour éviter plusieurs
+  initialisations concurrentes. Son SHA-256 est comparé aux métadonnées avant
+  `joblib.load`. `BRAWL_DATA_PATH` force un réentraînement depuis un CSV ;
+  `/model/info` indique quelle source est servie.
 - qualité : `scripts/evaluate_model.py` partage le pipeline d'inférence et
   produit des métriques sur un jeu de test stratifié, sans entraîner sur les
   exemples évalués ; il compare aussi une forêt aléatoire et une baseline
@@ -63,7 +96,9 @@ flowchart LR
   les erreurs de validation HTTP 422 du endpoint `/predict` sont également
   comptées. Les variations temporelles des compteurs permettent de calculer
   débit et taux d'erreur. Le benchmark capture les mêmes percentiles, les
-  ressources client, et, avec `--server-pid`, le CPU et le RSS du processus API.
+  ressources client, et le CPU et le RSS du processus API dont le PID est
+  publié par `/model/info`. Chaque réponse porte l'en-tête
+  `x-server-time-ms`, qui permet de décomposer l'overhead du service.
 - surveillance mémoire : `scripts/process_metrics.py` échantillonne le RSS de
   pointe toutes les 5 ms pendant les mesures; ce maximum échantillonné peut
   manquer un pic plus bref.

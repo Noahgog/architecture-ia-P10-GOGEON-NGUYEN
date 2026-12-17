@@ -89,14 +89,21 @@ def write_csv(summary: list[dict[str, object]], output: Path) -> None:
         writer.writerows(summary)
 
 
-def render_svg(summary: list[dict[str, object]], title: str) -> str:
+def render_svg(
+    summary: list[dict[str, object]],
+    title: str,
+    subtitle: str = (
+        "Segments : médianes par requête (ms), médiane des répétitions — "
+        "C = concurrence, B = batch"
+    ),
+) -> str:
     """Barres empilées : inférence, overhead framework, overhead transport."""
     segments = (
         ("server_model_median_ms", "Inférence (modèle)", "#4f7cff"),
         ("framework_overhead_median_ms", "Framework (validation, thread pool, JSON)", "#f5a623"),
         ("transport_overhead_median_ms", "Transport + client HTTP", "#d0567c"),
     )
-    width, left, right = 900, 150, 40
+    width, left, right = 960, 110, 230
     bar_height, gap, top = 30, 16, 110
     height = top + len(summary) * (bar_height + gap) + 70
     total_max = max(
@@ -112,8 +119,7 @@ def render_svg(summary: list[dict[str, object]], title: str) -> str:
         f'<text x="{width / 2}" y="32" font-family="system-ui, sans-serif" '
         f'font-size="19" font-weight="700" text-anchor="middle" fill="#1f2937">{title}</text>',
         f'<text x="{width / 2}" y="54" font-family="system-ui, sans-serif" '
-        f'font-size="13" text-anchor="middle" fill="#4b5563">Médiane des répétitions '
-        f'(p50 par requête, ms) — C = concurrence, B = batch</text>',
+        f'font-size="13" text-anchor="middle" fill="#4b5563">{subtitle}</text>',
     ]
     legend_x = left
     for _, label, color in segments:
@@ -152,7 +158,7 @@ def render_svg(summary: list[dict[str, object]], title: str) -> str:
         parts.append(
             f'<text x="{x + 8:.1f}" y="{y + bar_height / 2 + 5}" '
             f'font-family="system-ui, sans-serif" font-size="12" fill="#1f2937">'
-            f'{total:.1f} ms · overhead {share:.0f} %</text>'
+            f'API p50 {float(entry["api_p50_ms"]):.1f} ms · overhead {share:.0f} %</text>'
         )
     parts.append(
         f'<text x="{left}" y="{height - 24}" font-family="system-ui, sans-serif" '
@@ -170,6 +176,7 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument(
         "--title", default="Où passe le temps d’une requête /predict ?"
     )
+    parser.add_argument("--subtitle")
     return parser.parse_args()
 
 
@@ -181,7 +188,12 @@ def main() -> None:
     print(f"Synthèse écrite dans {output}")
     if args.figure:
         args.figure.parent.mkdir(parents=True, exist_ok=True)
-        args.figure.write_text(render_svg(summary, args.title), encoding="utf-8")
+        svg = (
+            render_svg(summary, args.title, args.subtitle)
+            if args.subtitle
+            else render_svg(summary, args.title)
+        )
+        args.figure.write_text(svg, encoding="utf-8")
         print(f"Figure écrite dans {args.figure}")
 
 

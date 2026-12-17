@@ -40,12 +40,13 @@ devront conserver ces cibles ou justifier explicitement toute modification.
 
 ```mermaid
 flowchart LR
+    D[(CSV Ranked 20k<br/>SHA-256 épinglé)] -->|scripts/train_model.py| ART[(artifacts/model.joblib<br/>17 Kio + métadonnées)]
     C[Client / benchmark] --> A[FastAPI /predict]
-    A --> P[Validation + encodage OneHot]
-    D[(CSV Ranked local)] -.-> M[Pipeline LogisticRegression entraîné]
+    A --> P[Validation Pydantic]
+    ART -.->|chargé au démarrage<br/>empreinte vérifiée| M[Pipeline OneHot + LogisticRegression]
     P --> M
     M --> Q[Postprocessing]
-    Q --> R[JSON response]
+    Q --> R[JSON + en-tête x-server-time-ms]
 ```
 
 Le [schéma logiciel et matériel](docs/architecture.md) précise les frontières
@@ -56,15 +57,48 @@ de mesure, le CPU/RAM utilisés et les choix Edge/Cloud/FPGA.
 python -m venv .venv
 .\.venv\Scripts\Activate.ps1
 pip install -r requirements.txt
-uvicorn app.main:app --reload --port 8001
+uvicorn app.main:app --port 8001
 ```
 
 Puis ouvrir `http://127.0.0.1:8001/` pour utiliser le formulaire interactif,
 ou `http://127.0.0.1:8001/docs` pour tester directement les endpoints.
+L'API charge l'artefact versionné `artifacts/model.joblib` : aucun
+téléchargement de données n'est nécessaire pour la démonstration.
 
 Les endpoints de santé sont séparés : `/health` vérifie que le processus est
-vivant, tandis que `/health/ready` vérifie que les données d'entraînement sont
-présentes et que le modèle peut être chargé.
+vivant, tandis que `/health/ready` vérifie que le modèle est chargé et indique
+sa source. `GET /model/info` expose la provenance du modèle servi : source
+(`artifact` ou `trained_at_startup`), nombre de lignes d'entraînement,
+SHA-256 des données et de l'artefact, taille, temps de chargement et PID du
+processus serveur.
+
+## Artefact du modèle
+
+Le modèle déployé est entraîné une fois, hors ligne, puis sérialisé :
+
+```powershell
+python -m scripts.train_model --data results/brawlstars_ranked_season56_20k.csv
+```
+
+Le script entraîne la régression logistique sur la partie entraînement du
+même split stratifié 80/20 (`random_state=42`) que l'évaluation : le modèle
+servi est donc exactement celui dont la qualité est mesurée sur le holdout.
+Il écrit [`artifacts/model.joblib`](artifacts/model.joblib) (17 473 octets,
+678 caractéristiques, float64) et
+[`artifacts/model_metadata.json`](artifacts/model_metadata.json) :
+SHA-256 des données et de l'artefact, qualité holdout, versions des
+bibliothèques. Au démarrage, l'API recalcule l'empreinte de l'artefact et
+refuse de le charger si elle ne correspond pas aux métadonnées (joblib/pickle
+peut exécuter du code au chargement).
+
+| Démarrage du modèle (médiane de 7 essais) | Temps |
+|---|---:|
+| Chargement de l'artefact joblib | 2,6 ms |
+| Réentraînement au démarrage sur 19 863 lignes (ancien comportement) | 235 ms |
+
+Définir `BRAWL_DATA_PATH` force l'ancien comportement (réentraînement depuis
+ce CSV), utile pour expérimenter ; `BRAWL_MODEL_PATH` choisit un autre
+artefact.
 
 Les métriques cumulées du processus sont disponibles sur `GET /metrics` :
 
@@ -127,8 +161,8 @@ python -m scripts.compare_models --model logistic --data results/brawlstars_rank
 python -m scripts.compare_models --model random_forest --data results/brawlstars_ranked_season56_20k.csv --test-size 0.2 --random-state 42
 ```
 
-Le pickle sert uniquement à comparer la taille des pipelines; l'application
-réentraîne son modèle au démarrage et ne charge pas cet artefact.
+Ce pickle sert uniquement à comparer la taille des deux pipelines ; l'API
+sert l'artefact produit par `scripts.train_model` (voir ci-dessus).
 
 ## Exemple de requête
 
@@ -140,11 +174,12 @@ Invoke-RestMethod `
   -Body '{"instances":[{"mode":"brawlBall","map":"Sneaky Fields","team_1_brawlers":["shelly","colt","nita"],"team_2_brawlers":["el primo","poco","rosa"]}]}'
 ```
 
-Exemple de réponse observée sur l'échantillon Ranked mesuré (la latence varie
-selon la machine) :
+Exemple de réponse observée avec l'artefact déployé (la latence varie selon
+la machine ; l'en-tête `x-server-time-ms` donne le temps total passé dans
+l'application) :
 
 ```json
-{"predictions":[{"label":1,"confidence":0.5943}],"model_latency_ms":3.03}
+{"predictions":[{"label":1,"confidence":0.5815}],"model_latency_ms":7.38}
 ```
 
 `label: 1` désigne l'équipe 1. La confiance n'est pas calibrée et ne constitue
@@ -159,67 +194,104 @@ qui utilise le mode, la carte et les six choix de brawlers.
 
 ## Benchmark
 
-Avec l'API démarrée dans un terminal :
+### Campagne complète en une commande
 
 ```powershell
-python -m scripts.benchmark --url http://127.0.0.1:8001/predict --requests 200 --batch-sizes 1,4,16 --server-pid 1234
+python -m scripts.run_campaign --output-dir results/evidence/benchmark_<date> --figure docs/benchmark_overhead.svg
 ```
 
-Vérifier d'abord que `/health/ready` répond, puis remplacer `1234` par le PID
-du processus Uvicorn local pour mesurer aussi les ressources du serveur. Sans
-`--server-pid`, les champs CPU/RSS du serveur restent vides. Pour mesurer la
-montée en charge, ajouter `--concurrency 4`; la valeur par défaut (`1`)
-conserve le benchmark séquentiel. Le script effectue cinq échauffements puis
-200 mesures par batch, et échantillonne le RSS de pointe toutes les 5 ms.
-Définir `BRAWL_DATA_PATH` vers le CSV préparé dans les deux terminaux (serveur
-et benchmark) pour que le modèle seul et l'API utilisent les mêmes données.
+Le script démarre l'API (un worker Uvicorn, artefact versionné), attend
+`/health/ready`, exécute 5 répétitions entrelacées des concurrences 1 et 4
+(C1 r1, C4 r1, C1 r2…) pour les batches 1, 4 et 16, agrège les répétitions
+dans `summary.csv`, trace la figure puis arrête l'API. Il signale si la
+machine est sur batterie, ce qui bride le CPU d'un portable.
 
-Le script mesure :
+### Benchmark manuel
 
-- latence modèle seul et latence HTTP bout-en-bout (p50, p95 et p99) ;
-- overhead du service ;
-- débit en requêtes HTTP/s et en instances (matchs) prédites/s ;
-- taux d'erreur ;
-- compteurs `/metrics` incluant aussi les erreurs de validation HTTP 422 sur
-  `/predict` ;
-- CPU et mémoire résidente (RSS) du générateur de charge ;
-- CPU moyen, RSS final et RSS de pointe échantillonné du processus serveur
-  lorsqu'un PID est fourni. Le CPU de processus est normalisé à un cœur
-  logique; le RSS de pointe est une mesure par échantillonnage, pas une trace
-  matérielle continue.
+Avec l'API démarrée dans un autre terminal :
+
+```powershell
+python -m scripts.benchmark --url http://127.0.0.1:8001/predict --requests 200 --batch-sizes 1,4,16 --concurrency 1
+```
+
+Chaque configuration comprend cinq échauffements puis `--requests` mesures
+(30 au minimum). Le PID du serveur est lu automatiquement dans `/model/info`
+quand l'API est locale : sous Windows, le `python.exe` d'un venv n'est qu'un
+lanceur, et mesurer son PID donnait un CPU serveur nul.
+
+**Garde-fou :** avant de mesurer, le benchmark compare le modèle servi
+(`/model/info`) au modèle qu'il charge lui-même. Il refuse de continuer si
+les deux diffèrent, ou si le modèle servi a été entraîné sur moins de
+1 000 lignes (échantillon de démonstration), sauf avec `--allow-sample-data`.
+Ce garde-fou corrige l'erreur de la campagne du 16/12, archivée dans
+[`results/evidence/archive_demo_2026-12-16/`](results/evidence/archive_demo_2026-12-16/).
+
+### Ce qui est mesuré
+
+Pour chaque requête, trois temps sont relevés et conservés dans
+`*_raw.csv` :
+
+| Temps | Source | Périmètre |
+|---|---|---|
+| `api_ms` | chronomètre client | bout-en-bout : connexion TCP locale, envoi, serveur, réception |
+| `server_ms` | en-tête `x-server-time-ms` | application ASGI : lecture du corps, validation Pydantic, thread pool, inférence, sérialisation JSON |
+| `server_model_ms` | champ `model_latency_ms` | `predict_proba` seul, dans le serveur |
+
+On en déduit l'**overhead du service** = `api_ms − server_model_ms`,
+décomposé en overhead framework (`server_ms − server_model_ms`) et overhead
+transport/client (`api_ms − server_ms`). Le benchmark mesure aussi la
+latence du modèle seul hors serveur, le débit en requêtes/s et en
+instances/s, le taux d'erreur, le CPU et le RSS (moyen et pic échantillonné
+toutes les 5 ms) du client et du serveur. Le CPU de processus est exprimé en
+pourcentage d'un cœur logique. Les métadonnées JSON enregistrent le commit
+git, le CPU, la RAM, l'état d'alimentation, les versions et la provenance des
+deux modèles.
 
 La latence API est par requête HTTP, même lorsqu'elle contient plusieurs
-instances; le débit d'instances/s multiplie le débit de requêtes par la
+instances ; le débit d'instances/s multiplie le débit de requêtes par la
 taille du batch pour éviter de confondre ces deux mesures.
 
-Les sorties brutes remises sont archivées dans [`results/evidence/`](results/evidence/).
-Le protocole exécuté, le tableau comparatif et la conclusion sont dans
-[`docs/rapport.md`](docs/rapport.md). La version PDF remise est disponible
-dans [`docs/rapport.pdf`](docs/rapport.pdf). Les fichiers JSON associés conservent
-la configuration, la version de Python, les dépendances et le matériel.
+Les résultats de la campagne remise sont dans
+[`results/evidence/benchmark_2026-12-17/`](results/evidence/benchmark_2026-12-17/)
+([synthèse](results/evidence/benchmark_2026-12-17/summary.csv)). Le protocole,
+les tableaux et la conclusion sont dans [`docs/rapport.md`](docs/rapport.md).
+
+![Décomposition de la latence /predict](docs/benchmark_overhead.svg)
 
 ## KPI et gates ESEO
 
-| KPI | Cible de pilotage* | Résultat observé | Statut | Preuve |
-|---|---:|---:|---|---|
-| Balanced accuracy sur split stratifié 80/20 | ≥ 55 % | Logistic 57,23 %; forêt 56,76 % | Atteint par le modèle déployé | [Évaluation](results/evidence/evaluation_season56_20k.json), [logistic](results/evidence/model_comparison_logistic.json), [forêt](results/evidence/model_comparison_random_forest.json) |
-| Latence API p95, batch 1, concurrence 1 | ≤ 20 ms | 1,88–3,57 ms | Atteint | [Répétition 1](results/evidence/api_concurrency1_repeat1.csv), [répétition 2](results/evidence/api_concurrency1_repeat2.csv), [rapport](docs/rapport.md) |
-| Débit HTTP, batch 1, concurrence 1 | ≥ 200 req/s | 304,67–572,02 req/s; même débit en instances/s | Atteint | [Répétition 1](results/evidence/api_concurrency1_repeat1.csv), [répétition 2](results/evidence/api_concurrency1_repeat2.csv) |
-| Pic RSS du processus API, batch 1, concurrence 1 | ≤ 256 MiB | 161,98–183,64 MiB | Atteint | [Répétition 1](results/evidence/api_concurrency1_repeat1.csv), [répétition 2](results/evidence/api_concurrency1_repeat2.csv) |
-| Erreurs HTTP sur requêtes valides | ≤ 1 % | 0 % sur 200 requêtes par répétition | Atteint | CSV de benchmark et [scénario de monitoring](results/evidence/monitoring_smoke.json) |
+Campagne API du 17/12/2026 : Intel Core Ultra 7 155H, Windows 11, **sur
+batterie, CPU plafonné à 1,4 GHz**, 5 répétitions × 200 requêtes par
+configuration. Les valeurs sont la médiane des 5 répétitions, avec [min–max]
+entre répétitions.
 
-*Cibles formalisées le 16/12/2026 après la première campagne; elles ne sont
-pas présentées comme préenregistrées. Cette limite laisse G0 partiel.
+| KPI | Cible de pilotage* | Résultat observé | Type | Statut | Preuve |
+|---|---:|---:|---|---|---|
+| Balanced accuracy sur split stratifié 80/20 | ≥ 55 % | Logistic 57,23 % ; forêt 56,76 % | mesuré | Atteint par le modèle déployé | [Évaluation](results/evidence/evaluation_season56_20k.json), [artefact](artifacts/model_metadata.json) |
+| Latence API p95, batch 1, concurrence 1 | ≤ 20 ms | 32,6 ms [18,8–32,9] | mesuré | **Non atteint** | [Synthèse](results/evidence/benchmark_2026-12-17/summary.csv) |
+| Débit HTTP, batch 1, concurrence 1 | ≥ 200 req/s | 56 req/s [44–133] | mesuré | **Non atteint** | [Synthèse](results/evidence/benchmark_2026-12-17/summary.csv) |
+| Pic RSS du processus API | ≤ 256 MiB | ≤ 186 MiB (toutes configurations) | mesuré (échantillonné à 5 ms) | Atteint | [Synthèse](results/evidence/benchmark_2026-12-17/summary.csv) |
+| Erreurs HTTP sur requêtes valides | ≤ 1 % | 0 % sur 6 000 requêtes | mesuré | Atteint | [Synthèse](results/evidence/benchmark_2026-12-17/summary.csv), [monitoring](results/evidence/monitoring_smoke.json) |
+| Overhead du service, C1/B1 (indicateur P10) | — | 5,8 ms, soit 60 % de la latence API p50 | mesuré | Indicateur | [Synthèse](results/evidence/benchmark_2026-12-17/summary.csv) |
+| Taille de l'artefact (indicateur) | — | 17 473 octets (joblib, float64) | mesuré | Indicateur | [Métadonnées](artifacts/model_metadata.json) |
+
+*Cibles formalisées le 16/12/2026 après une première campagne ; elles ne sont
+pas présentées comme préenregistrées, ce qui laisse G0 partiel. Elles n'ont
+pas été modifiées après la campagne corrigée du 17/12. Les « Atteint » de
+latence et de débit affichés le 16/12 provenaient du modèle de démonstration
+de 12 lignes (voir l'[archive](results/evidence/archive_demo_2026-12-16/)) ; sur
+le vrai modèle et le matériel du 17/12, ces deux cibles ne sont pas atteintes.
+L'analyse est dans le [rapport](docs/rapport.md#06-benchmarks-obligatoires).
 
 | Gate | Statut | Preuve principale |
 |---|---|---|
-| G0 · Cadrage et cibles | **PARTIEL** | Cahier des charges et KPI ci-dessus; cibles non datées avant la première campagne. |
-| G1 · Baseline | **PASS** | [Dataset, split et métriques](docs/rapport.md). |
-| G2 · Profiling | **PASS** | [Protocole, latence, débit, CPU et RSS](docs/rapport.md). |
-| G3 · Variante et compromis | **PASS** | [Mesures logistique vs forêt](docs/rapport.md). |
-| G4 · Déploiement et tests | **PASS** | API FastAPI, [exemple](#exemple-de-requête), Dockerfile, [tests nominal/422](tests/test_home.py). |
-| G5 · Monitoring | **PASS** | `/metrics`, seuil de 1 %, [anomalie contrôlée et réaction](results/evidence/monitoring_smoke.json). |
-| G6 · Décision finale | **PASS** | [Conclusion d'ingénierie](docs/rapport.md), tableau KPI final et comparaison des ressources. |
+| G0 · Cadrage et cibles | **PARTIEL** | Cahier des charges et KPI ci-dessus ; cibles non datées avant la première campagne. |
+| G1 · Baseline | **PASS** | [Dataset, split et métriques](docs/rapport.md), [artefact et provenance](artifacts/model_metadata.json). |
+| G2 · Profiling | **PASS** | [Script](scripts/benchmark.py), [mesures brutes par requête](results/evidence/benchmark_2026-12-17/), décomposition de l'overhead et analyse du goulot dans le [rapport](docs/rapport.md). |
+| G3 · Variante et compromis | **PASS** | [Logistique vs forêt](docs/rapport.md), batch 1/4/16 et concurrence 1/4. |
+| G4 · Déploiement et tests | **PASS** | API FastAPI servant un artefact vérifié, [exemple](#exemple-de-requête), Dockerfile, [tests nominal/422](tests/test_home.py). |
+| G5 · Monitoring | **PASS** | `/metrics`, `/model/info`, seuil de 1 %, [anomalie contrôlée et réaction](results/evidence/monitoring_smoke.json). |
+| G6 · Décision finale | **PASS** | [Conclusion d'ingénierie](docs/rapport.md), tableau KPI final avec cibles non atteintes analysées. |
 
 **Limite Docker :** le Dockerfile est fourni, mais l'image n'a pas été
 construite ni testée, Docker n'étant pas disponible sur le PC utilisé. Le
@@ -235,9 +307,12 @@ python -m compileall -q app src scripts tests
 
 Le dataset d'évaluation n'est pas versionné : le préparer avec la commande
 ci-dessus, qui épingle la révision Hugging Face, le seed et le tampon de
-mélange. Le manifeste et les CSV/JSON de mesures ainsi que le script de
-préparation sont conservés dans le dépôt; la campagne est donc reproductible
-sans archiver le dataset téléchargé.
+mélange. Le 17/12/2026, ce CSV a été régénéré sur une seconde machine
+(Windows) avec un SHA-256 identique à celui du
+[manifeste](results/evidence/dataset_manifest.json), et le réentraînement y
+redonne exactement la même balanced accuracy (57,229 %). Le manifeste, les
+CSV/JSON de mesures et les scripts sont conservés dans le dépôt ; la campagne
+est donc reproductible sans archiver le dataset téléchargé.
 
 Le scénario G5 envoie volontairement cinq requêtes invalides; l'exécuter
 uniquement sur une instance locale de test, jamais contre un service utilisateur :
@@ -256,10 +331,16 @@ persiste.
 app/
   main.py          API FastAPI et interface
   static/          assets du formulaire
+artifacts/
+  model.joblib     modèle déployé (Pipeline scikit-learn)
+  model_metadata.json provenance, empreintes et qualité holdout
 configs/
   model_config.json paramètres baseline, variante et random_state
 scripts/
-  benchmark.py     charge et comparaison modèle/API
+  train_model.py   entraîne et sérialise l'artefact déployé
+  benchmark.py     charge, décomposition de l'overhead modèle/API
+  run_campaign.py  campagne complète en une commande
+  summarize_benchmarks.py synthèse des répétitions et figure
   evaluate_model.py évaluation stratifiée hors ligne du modèle
   compare_models.py comparaison qualité/latence/taille/mémoire
   monitoring_smoke.py scénario d'anomalie contrôlée
@@ -276,7 +357,7 @@ documents/
 docs/
   architecture.md  schémas logique et matériel
   rapport.md       rapport expérimental et décision
-  rapport.pdf      rapport final paginé prêt pour remise
+  rapport.pdf      version paginée du 16/12 (antérieure à la campagne corrigée)
 results/evidence/  mesures brutes, KPI et scénario de monitoring
 examples/
   entrées de démonstration autorisées et exemples de requêtes
@@ -284,12 +365,14 @@ examples/
 
 ## Limites de la base
 
-Le CSV versionné est un échantillon pédagogique minimal. Il doit être
-remplacé par un échantillon réel préparé avec `prepare_brawl_data.py` avant
-toute analyse de performance ou de qualité. Les chiffres du rapport sont des
-mesures locales sur Apple Silicon, pas une promesse de SLA. L'échantillon
-provient des 20 000 premières entrées du flux et l'évaluation est un seul
-holdout; la généralisation à d'autres saisons reste à tester.
+Le CSV versionné dans `data/` est un échantillon pédagogique minimal, utilisé
+seulement par les tests ; le benchmark refuse de mesurer un modèle entraîné
+dessus. La qualité et la comparaison logistique/forêt ont été mesurées sur
+Apple M5 (16/12), la campagne API sur un portable Windows sur batterie
+(17/12) : ce sont des mesures locales, pas une promesse de SLA, et les deux
+machines ne sont pas comparées entre elles. L'échantillon provient des
+20 000 premières entrées du flux après un mélange borné, et l'évaluation est
+un seul holdout ; la généralisation à d'autres saisons reste à tester.
 
 Le guide complet est disponible dans
 [`documents/ArchIA_Guide_Projet_Final_ESEO.pdf`](documents/ArchIA_Guide_Projet_Final_ESEO.pdf).
@@ -300,5 +383,8 @@ carte déclarant la licence MIT à la révision utilisée. Les noms, marques,
 badges et portraits Brawl Stars restent la propriété de leurs ayants droit;
 les images externes sont créditées dans l'interface. **Aide IA :**
 Copilot a contribué à l'analyse des consignes, au code de mesure et à la
-rédaction; les scripts ont été exécutés localement et les limites des
-expériences sont explicitées.
+rédaction. Claude (Anthropic) a contribué le 17/12/2026 à l'audit du dépôt, à
+la détection de l'erreur de jeu de données des benchmarks, à l'artefact, à la
+décomposition de l'overhead et à la mise à jour de la documentation. Les
+scripts ont été exécutés localement et les limites des expériences sont
+explicitées.

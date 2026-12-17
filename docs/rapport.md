@@ -36,17 +36,35 @@ Les scores Ranked affichés sont indicatifs et n'alimentent pas le modèle.
 - 15 890 lignes d'entraînement et 3 973 lignes de test
 - Paramètres et empreinte SHA-256 du CSV : [manifeste](../results/evidence/dataset_manifest.json)
 
-## 03. Environnement
+## 03. Environnements
 
-- macOS 27.0.1, Apple M5, 10 CPU logiques, 16 GiB de RAM
-- Python 3.9.6
-- FastAPI 0.115.6, scikit-learn 1.6.1, NumPy 2.0.2
-- Datasets 3.2.0, Requests 2.32.3, psutil 6.1.1
+Deux machines ont servi, chacune pour un périmètre distinct ; aucune
+comparaison n'est faite entre elles.
+
+| | Qualité et variantes (16/12) | Campagne API (17/12) |
+|---|---|---|
+| Machine | Apple M5, 10 CPU logiques, 16 GiB | Intel Core Ultra 7 155H, 16 cœurs / 22 threads, 15,4 GiB |
+| OS / Python | macOS 27.0.1, Python 3.9.6 | Windows 11 (build 26300), Python 3.11.8 |
+| Alimentation | secteur | **batterie (63 %), CPU plafonné à 1 400 MHz** |
+| Périmètre | évaluation, logistique vs forêt (modèle seul) | modèle seul et API, batch × concurrence |
+
+- FastAPI 0.115.6, Uvicorn 0.34.0, scikit-learn 1.6.1, NumPy 2.0.2,
+  joblib 1.4.2, Requests 2.32.3, psutil 6.1.1, Datasets 3.2.0
 - CPU uniquement, float64, aucun GPU/CUDA/FPGA
-- Mesures sur loopback, hors conteneur
-- Dockerfile fourni, mais image non construite ni testée car Docker n'était
-  pas disponible sur le PC utilisé; l'exécution native couvre le scénario
-  évalué
+- API : un processus Uvicorn, un worker, endpoint `/predict` synchrone
+  (exécuté dans le thread pool d'AnyIO)
+- Client : `requests.post`, une nouvelle connexion TCP par requête, sur
+  loopback, même machine que le serveur
+- Les métadonnées de chaque exécution (commit, CPU, RAM, alimentation,
+  versions, provenance des modèles) sont dans les JSON de
+  [`results/evidence/benchmark_2026-12-17/`](../results/evidence/benchmark_2026-12-17/)
+- Dockerfile fourni, mais image non construite ni testée, faute de Docker
+  sur les PC utilisés ; toutes les mesures sont natives
+
+Le jeu de 20 000 entrées a été régénéré sur la machine Windows : son SHA-256
+est identique à celui du [manifeste](../results/evidence/dataset_manifest.json)
+et l'artefact réentraîné y retrouve exactement la balanced accuracy du Mac
+(57,229 %).
 
 ## 04. Baseline et solution retenue
 
@@ -61,6 +79,10 @@ holdout, la régression dépasse de 7,23 points la balanced accuracy majoritaire
 et atteint la cible de 55 %. La forêt n'améliore pas la qualité globale.
 
 ## 05. Comparaison des variantes
+
+Mesures du modèle seul, hors API, sur le même split stratifié du jeu de
+20 000 entrées (Apple M5, 16/12/2026, [logistique](../results/evidence/model_comparison_logistic.json),
+[forêt](../results/evidence/model_comparison_random_forest.json)).
 
 | Variante | Entraînement | Inférence p50/p95 | Débit | Pickle | Pic RSS |
 |---|---:|---:|---:|---:|---:|
@@ -78,103 +100,182 @@ de balanced accuracy sur ce split.
 
 ## 06. Benchmarks obligatoires
 
-Cette campagne répond aux quatre mesures demandées dans le cahier de
-validation. Les configurations sont exécutées avec cinq échauffements puis
-200 requêtes chronométrées. Chaque configuration est répétée deux fois.
+### Correction de la campagne du 16/12
 
-### 3. Mesurer la latence modèle seule
+Les métadonnées de la première campagne API (`data_path`) montrent que le
+serveur et le benchmark utilisaient l'échantillon pédagogique de 12 lignes
+(78 caractéristiques), et non le modèle évalué sur 19 863 lignes
+(678 caractéristiques). Ses mesures ont été
+[archivées](../results/evidence/archive_demo_2026-12-16/) et ne sont plus
+utilisées. Pour que l'erreur ne puisse pas se reproduire :
 
-Le modèle est appelé directement dans le même processus que le benchmark,
-sans réseau, sérialisation HTTP ni serveur. Les plages ci-dessous regroupent
-les deux répétitions.
+- l'API sert désormais un artefact versionné, `artifacts/model.joblib`
+  (17 473 octets), entraîné une fois par `scripts/train_model.py` sur la
+  partie entraînement du split stratifié ; son empreinte SHA-256 est vérifiée
+  avant le chargement ;
+- `GET /model/info` publie la provenance du modèle servi ;
+- le benchmark refuse de mesurer si le serveur et lui n'ont pas le même
+  modèle, ou si le modèle servi a moins de 1 000 lignes d'entraînement.
+  Ces deux refus ont été vérifiés contre un serveur lancé volontairement sur
+  l'échantillon de 12 lignes.
 
-| Batch | p50 modèle | p95 modèle | p99 modèle |
+Charger l'artefact prend 2,6 ms, contre 235 ms pour réentraîner sur
+19 863 lignes (médianes de 7 essais), et l'API n'a plus besoin du CSV pour
+démarrer.
+
+### Protocole
+
+La campagne est lancée par une seule commande :
+
+```bash
+python -m scripts.run_campaign --output-dir results/evidence/benchmark_2026-12-17 \
+  --figure docs/benchmark_overhead.svg
+```
+
+- configurations : batch 1, 4 et 16 × concurrence 1 et 4 ;
+- par configuration : 5 échauffements puis 200 requêtes chronométrées ;
+- 5 répétitions, **entrelacées** (C1 r1, C4 r1, C1 r2…) pour que les dérives
+  de la machine touchent toutes les configurations de la même manière, soit
+  6 000 requêtes au total ;
+- valeurs rapportées : médiane des 5 répétitions, [min–max] entre
+  répétitions ; mesures brutes par requête dans les `*_raw.csv`.
+
+Pour chaque requête, trois temps sont relevés : `api_ms` côté client,
+`server_ms` (en-tête `x-server-time-ms`, temps passé dans l'application ASGI)
+et `server_model_ms` (`model_latency_ms`, inférence seule). L'**overhead du
+service** vaut `api_ms − server_model_ms`. Il se décompose en overhead
+framework (`server_ms − server_model_ms` : lecture du corps, validation
+Pydantic, passage au thread pool, sérialisation JSON) et en overhead
+transport/client (`api_ms − server_ms` : connexion TCP, parsing HTTP
+d'Uvicorn, bibliothèque cliente). Chaque composante est une médiane par
+requête : leur somme n'est donc pas exactement la latence API médiane.
+
+### 3. Latence du modèle seul
+
+Le modèle est appelé directement dans le processus du benchmark, sans réseau
+ni serveur.
+
+| Batch | p50 modèle seul | p50 modèle dans le serveur | Coût par instance |
 |---:|---:|---:|---:|
-| 1 | 0,5128–1,0024 ms | 0,5615–1,1019 ms | 0,6326–1,3058 ms |
-| 4 | 0,5087–0,9938 ms | 0,5595–1,0595 ms | 0,6115–1,2219 ms |
-| 16 | 0,5270–1,0342 ms | 0,5982–1,1323 ms | 0,6613–1,2892 ms |
+| 1 | 2,35 ms | 3,23 ms | 2,35 ms |
+| 4 | 2,23 ms | 2,65 ms | 0,56 ms |
+| 16 | 2,38 ms | 2,70 ms | 0,15 ms |
 
-La latence modèle reste inférieure à 1,1 ms au p95 dans toutes les tailles
-de batch mesurées. Elle n'explique donc pas seule la latence observée sur le
-service.
+La latence du modèle ne dépend presque pas de la taille du batch : passer de
+1 à 16 matchs ne coûte rien de plus. Ce temps est donc un **coût fixe par
+appel**, et non du calcul. Après le one-hot, une instance n'active que
+8 caractéristiques sur 678 : la régression logistique fait environ
+8 multiplications-additions par match. Les 2,3 ms viennent de scikit-learn
+autour de ce calcul : validation des entrées, `ColumnTransformer`,
+conversion des listes Python en tableau d'objets, `OneHotEncoder`. Le
+batching amortit ce coût fixe (environ ×16 en instances par appel).
 
-### 4. Mesurer la latence API
+### 4. Latence API et overhead du service
 
-Chaque configuration comporte cinq échauffements et 200 requêtes mesurées;
-les plages indiquent le minimum et le maximum des deux répétitions.
+![Décomposition de la latence /predict](benchmark_overhead.svg)
 
-| Concurrence | Batch | API p50 / p95 / p99 | Requêtes/s | Instances/s | Pic RSS serveur |
-|---:|---:|---:|---:|---:|---:|
-| 1 | 1 | 1,691–3,185 / 1,885–3,573 / 2,052–4,122 ms | 304,7–572,0 | 304,7–572,0 | 162,0–183,6 MiB |
-| 1 | 4 | 1,690–3,181 / 1,934–3,502 / 2,033–3,648 ms | 305,1–571,3 | 1 220,3–2 285,3 | 162,0–183,7 MiB |
-| 1 | 16 | 1,752–3,305 / 1,964–3,611 / 2,100–3,914 ms | 294,1–553,8 | 4 705,8–8 860,8 | 162,0–183,7 MiB |
-| 4 | 1 | 5,567–5,847 / 7,001–7,101 / 7,557–7,713 ms | 686,7–730,5 | 686,7–730,5 | 162,2–162,2 MiB |
-| 4 | 4 | 5,411–5,614 / 6,511–6,771 / 6,812–7,244 ms | 733,7–754,9 | 2 934,6–3 019,4 | 162,2–162,3 MiB |
-| 4 | 16 | 5,103–5,494 / 6,895–6,995 / 7,669–18,524 ms | 706,9–761,6 | 11 310,1–12 185,5 | 162,2–163,6 MiB |
+| C | B | API p50 | API p95 | API p99 | Modèle (serveur) | Framework | Transport + client | Overhead service | Part de l'overhead |
+|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| 1 | 1 | 9,68 ms [6,16–29,51] | 32,60 ms | 34,01 ms | 3,23 ms | 1,02 ms | 4,63 ms | 5,79 ms | 60 % |
+| 1 | 4 | 6,69 ms [5,78–30,39] | 27,11 ms | 32,15 ms | 2,65 ms | 0,81 ms | 3,11 ms | 3,94 ms | 59 % |
+| 1 | 16 | 6,88 ms [6,43–29,85] | 29,73 ms | 33,04 ms | 2,70 ms | 0,91 ms | 3,13 ms | 4,13 ms | 60 % |
+| 4 | 1 | 19,25 ms [18,67–19,65] | 36,53 ms | 43,76 ms | 2,59 ms | 7,26 ms | 8,44 ms | 16,58 ms | 85 % |
+| 4 | 4 | 19,07 ms [18,46–24,84] | 37,39 ms | 43,01 ms | 2,60 ms | 7,11 ms | 9,06 ms | 16,06 ms | 86 % |
+| 4 | 16 | 20,62 ms [19,62–23,65] | 41,44 ms | 48,30 ms | 2,74 ms | 7,20 ms | 8,70 ms | 17,56 ms | 85 % |
 
-### 5. Tester plusieurs requêtes successives et concurrentes
+**Critère P10, l'overhead du service :** en requête unitaire séquentielle
+(C1/B1), le service ajoute 5,8 ms autour d'une inférence de 3,2 ms. Le modèle
+ne représente donc qu’environ 40 % de la latence vue par le client. Sous
+concurrence 4, l'overhead monte à 16,6 ms, soit 85 % de la latence.
 
-- **Succession :** concurrence 1, 200 requêtes HTTP consécutives par
-  répétition.
-- **Concurrence :** concurrence 4, 200 requêtes réparties sur quatre appels
-  simultanés par répétition.
-- **Répétabilité :** deux répétitions par combinaison de batch et de
-  concurrence; les écarts sont conservés dans les plages plutôt que masqués
-  par une moyenne.
+### 5. Requêtes successives et concurrentes
 
-La concurrence augmente le débit, mais aussi la latence médiane et l'usage
-CPU; celui-ci atteint 94,6–96,7 % à concurrence 4, batch 16. Le p99 maximal
-de 18,524 ms apparaît en C4/B16; le KPI p95 C1/B1 ne couvre pas cette
-configuration, qui reste donc à surveiller sous charge.
+| C | B | Requêtes/s | Instances/s | CPU serveur (1 cœur = 100 %) | Pic RSS serveur | Erreurs |
+|---:|---:|---:|---:|---:|---:|---:|
+| 1 | 1 | 56 [44–133] | 56 | 39 % | ≤ 184 MiB | 0 % |
+| 1 | 4 | 107 [40–157] | 427 | 45 % | ≤ 184 MiB | 0 % |
+| 1 | 16 | 99 [41–130] | 1 586 | 41 % | ≤ 184 MiB | 0 % |
+| 4 | 1 | 179 [174–191] | 179 | 80 % | ≤ 185 MiB | 0 % |
+| 4 | 4 | 175 [164–198] | 702 | 87 % | ≤ 185 MiB | 0 % |
+| 4 | 16 | 173 [155–178] | 2 770 | 82 % | ≤ 186 MiB | 0 % |
 
-### 6. Comparer batch et requête unitaire
+Avec 4 requêtes simultanées, le débit triple environ (56 → 179 req/s en B1),
+mais la latence médiane double et l'overhead framework passe de 1,0 à
+7,3 ms. Le processus serveur atteint 80 à 87 % d'un cœur. Un seul processus
+Python exécute à la fois la boucle d'événements d'Uvicorn et le thread pool
+de l'endpoint synchrone, et le GIL sérialise ce travail : le serveur devient
+limité par le CPU d'un seul cœur, alors que la machine en compte 16.
 
-La requête unitaire est le batch 1. Le batch 16 traite 16 instances par
-requête HTTP; la comparaison porte donc sur les instances/s autant que sur
-les requêtes/s.
+**Variabilité.** En concurrence 1, les répétitions sont bimodales : la
+latence p50 d'une répétition vaut 6 à 10 ms ou environ 30 ms. Dans les
+mesures brutes, 35 % des requêtes C1 (30 % en C4) ont un overhead transport
+supérieur à 15 ms, presque toujours autour de 25 ms. Ce surcoût n'apparaît
+ni dans le modèle ni dans le framework (`server_ms` reste stable) : il se
+situe entre le client et l'application ASGI. Il n'a pas pu être attribué
+avec certitude. Il ne vient ni de l'échantillonnage mémoire, ni du contenu
+de la requête, ni de l'algorithme de Nagle (`TCP_NODELAY` actif), tous testés.
+L'hypothèse la plus probable est la gestion d'énergie de Windows sur batterie
+(fréquence plafonnée à 1,4 GHz, ordonnancement sur cœurs basse
+consommation), à confirmer par une campagne sur secteur.
 
-| Concurrence | Requête unitaire | Batch 16 | Gain instances/s |
-|---:|---:|---:|---:|
-| 1 | 304,7–572,0 instances/s | 4 705,8–8 860,8 instances/s | environ 15–16× |
-| 4 | 686,7–730,5 instances/s | 11 310,1–12 185,5 instances/s | environ 16–17× |
+### 6. Batch contre requête unitaire
 
-Le batch augmente nettement le throughput d'instances, mais ne réduit pas
-automatiquement la latence p50. À concurrence 4, le batch 16 améliore surtout
-le débit tandis que le p99 peut devenir plus dispersé.
+| Concurrence | B1 (instances/s) | B16 (instances/s) | Gain | Latence p50 B1 → B16 |
+|---:|---:|---:|---:|---:|
+| 1 | 56 | 1 586 | ×28 | 9,7 → 6,9 ms |
+| 4 | 179 | 2 770 | ×15,5 | 19,2 → 20,6 ms |
 
-![Benchmark API](benchmark_latency_throughput.svg)
+Le batch est le levier le plus efficace : il multiplie le nombre de matchs
+prédits par seconde sans dégrader la latence par requête, car le coût fixe
+par appel (modèle et HTTP) est partagé entre 16 instances. Le gain de ×28 en
+C1 est gonflé par la bimodalité décrite plus haut : le gain en C4, ×15,5, est
+le plus représentatif.
 
 ## 07. KPI et gates
 
-| KPI | Cible de pilotage* | Résultat | Statut |
-|---|---:|---:|---|
-| Balanced accuracy du modèle déployé | ≥ 55 % | 57,23 % | PASS |
-| Latence API p95, C1/B1 | ≤ 20 ms | 1,88–3,57 ms | PASS |
-| Débit HTTP, C1/B1 | ≥ 200 req/s | 304,67–572,02 req/s | PASS |
-| Pic RSS serveur, C1/B1 | ≤ 256 MiB | 161,98–183,64 MiB | PASS |
-| Erreurs HTTP sur requêtes valides | ≤ 1 % | 0 % sur 200 requêtes par répétition | PASS |
+| KPI | Cible de pilotage* | Résultat | Type | Statut |
+|---|---:|---:|---|---|
+| Balanced accuracy du modèle déployé | ≥ 55 % | 57,23 % | mesuré | Atteint |
+| Latence API p95, C1/B1 | ≤ 20 ms | 32,6 ms [18,8–32,9] | mesuré | **Non atteint** |
+| Débit HTTP, C1/B1 | ≥ 200 req/s | 56 req/s [44–133] | mesuré | **Non atteint** |
+| Pic RSS serveur | ≤ 256 MiB | ≤ 186 MiB | mesuré | Atteint |
+| Erreurs HTTP sur requêtes valides | ≤ 1 % | 0 % sur 6 000 requêtes | mesuré | Atteint |
+| Overhead du service, C1/B1 | indicateur | 5,8 ms (60 %) | mesuré | — |
+| Taille de l'artefact | indicateur | 17 473 octets | mesuré | — |
 
-*Cibles formalisées après la première campagne exploratoire; elles ne sont
-pas présentées comme préenregistrées.
+*Cibles formalisées après la première campagne exploratoire ; elles ne sont
+pas présentées comme préenregistrées et n'ont pas été modifiées après la
+campagne corrigée.
+
+Les deux cibles non atteintes l'étaient en apparence le 16/12, mais sur le
+modèle de démonstration et sur une autre machine. Sur le modèle réel, trois
+causes mesurées les expliquent. D'abord, le coût fixe de 2,3 à 3,2 ms par
+appel scikit-learn. Ensuite, l'overhead HTTP, avec une nouvelle connexion TCP
+par requête. Enfin, la queue bimodale d'environ 25 ms sur une machine sur
+batterie. Même en C4, le débit plafonne à 179 req/s, sous la cible de 200.
+En revanche, le batching permet de servir 702 à 2 770 matchs par seconde.
 
 - G0 Cadrage : **PARTIEL**, les cibles ont été formalisées après une campagne.
-- G1 Baseline : **PASS**
-- G2 Profiling : **PASS**
-- G3 Variante : **PASS**
+- G1 Baseline : **PASS**, artefact versionné avec provenance.
+- G2 Profiling : **PASS**, mesures brutes par requête, décomposition de
+  l'overhead, goulot identifié.
+- G3 Variante : **PASS**, logistique vs forêt, batch et concurrence.
 - G4 Déploiement/tests : **PASS**
 - G5 Monitoring : **PASS**
-- G6 Décision finale : **PASS**, comparaison, KPI et choix d'architecture
-  sont consignés.
+- G6 Décision finale : **PASS**, les cibles non atteintes sont analysées et
+  la décision en tient compte.
 
 ## 08. Monitoring et reproductibilité
 
 - `/health` : processus vivant
-- `/health/ready` : données et modèle chargés
-- `/metrics` : compteurs, erreurs HTTP 422 et latences p50/p95/p99
+- `/health/ready` : modèle chargé et source du modèle
+- `/model/info` : provenance du modèle servi (données, empreintes, taille, PID)
+- `/metrics` : compteurs, erreurs HTTP 422 et latences modèle p50/p95/p99
+- en-tête `x-server-time-ms` sur chaque réponse
 - Scénario contrôlé : cinq requêtes invalides, taux d'erreur 100 %, alerte
-  déclenchée; [preuve](../results/evidence/monitoring_smoke.json)
+  déclenchée ; [preuve](../results/evidence/monitoring_smoke.json)
 
-Préparer exactement le jeu évalué :
+Préparer exactement le jeu évalué, puis l'artefact :
 
 ```bash
 python -m scripts.prepare_brawl_data --limit 20000 \
@@ -182,84 +283,95 @@ python -m scripts.prepare_brawl_data --limit 20000 \
   --revision 413456f142b8e9a14d96da65ab9e51a0e25ea922 \
   --output results/brawlstars_ranked_season56_20k.csv \
   --metadata-output results/evidence/dataset_manifest.json
+python -m scripts.train_model --data results/brawlstars_ranked_season56_20k.csv
 ```
 
-Puis lancer les vérifications et l'application :
+Puis lancer les vérifications, l'application et la campagne :
 
 ```bash
 python -m unittest discover -s tests -v
-python -m compileall -q app src scripts tests
-BRAWL_DATA_PATH=results/brawlstars_ranked_season56_20k.csv \
-  uvicorn app.main:app --host 127.0.0.1 --port 8001
+uvicorn app.main:app --host 127.0.0.1 --port 8001
+python -m scripts.run_campaign --output-dir results/evidence/benchmark_<date> \
+  --figure docs/benchmark_overhead.svg
 ```
-
-Le Dockerfile est fourni, mais aucune image n'a été construite ni testée faute
-de Docker sur le PC utilisé. Le benchmark documenté est réalisé hors conteneur;
-le guide du projet n'exige pas de Docker pour reproduire les mesures.
 
 ## 09. Livrables
 
 | Livrable | Preuve dans le dépôt |
 |---|---|
-| Code API | [`app/main.py`](../app/main.py) : FastAPI, validation, endpoints, métriques |
-| Notebook/script de charge | [`scripts/benchmark.py`](../scripts/benchmark.py) : modèle seul, API, concurrence, batch, CPU/RSS |
-| Tableau de mesures | [`results/evidence/`](../results/evidence/) : CSV des répétitions C1/C4 et B1/B4/B16 |
-| Schéma d'architecture | [`docs/architecture.md`](architecture.md) : flux logique, matériel et cible de déploiement |
-
-Les commandes de reproduction et les résultats bruts sont conservés dans le
-dépôt. Les tableaux de mesures restent séparés du rapport afin de préserver
-les valeurs non arrondies et les métadonnées de campagne.
+| Code API | [`app/main.py`](../app/main.py) : FastAPI, validation, endpoints, métriques, chronométrage serveur |
+| Notebook/script de charge | [`scripts/benchmark.py`](../scripts/benchmark.py) et [`scripts/run_campaign.py`](../scripts/run_campaign.py) : modèle seul, API, décomposition de l'overhead, concurrence, batch, CPU/RSS |
+| Tableau de mesures | [`summary.csv`](../results/evidence/benchmark_2026-12-17/summary.csv) et mesures brutes par requête dans [`results/evidence/benchmark_2026-12-17/`](../results/evidence/benchmark_2026-12-17/) |
+| Schéma d'architecture | [`docs/architecture.md`](architecture.md) : flux logique, artefact, frontières de mesure, matériel |
 
 ## 10. Conclusion
 
 ### Quel est le principal goulot d'étranglement observé ?
 
-Le modèle seul n'est pas le goulot principal : son p50 reste à
-0,5087–1,0342 ms selon le batch. Le coût HTTP, l'ordonnancement et la queue
-augmentent la latence API, surtout sous concurrence. À C4/B16, le CPU serveur
-atteint 94,6–96,7 % et le p99 monte à 18,524 ms; le facteur limitant devient
-donc le CPU et la contention du processus, pas le calcul de régression.
+Ce n'est pas le calcul du modèle : une prédiction ne fait qu'environ
+8 multiplications-additions, et la latence du modèle ne bouge pas entre
+1 et 16 instances. Le temps se perd dans les **coûts fixes par requête**.
+Il y a d'abord le coût d'appel de scikit-learn (environ 2,3 ms), puis
+l'overhead du service : 5,8 ms en séquentiel, soit 60 % de la latence API,
+dont 4,6 ms de transport et de client HTTP. Sous concurrence, le goulot
+devient le **CPU d'un seul processus Python** : le serveur atteint 80 à 87 %
+d'un cœur, l'overhead framework est multiplié par 7, et le débit plafonne
+vers 175 à 180 req/s quel que soit le batch.
 
 ### Quel compromis accuracy / latence / mémoire / throughput avez-vous retenu ?
 
-La régression logistique est retenue avec 57,23 % de balanced accuracy.
-Elle garde un p50 modèle de 0,5087–1,0342 ms, un p95 API C1/B1 de
-1,8848–3,5731 ms, un RSS serveur de 161,98–183,64 MiB et un débit C1/B1 de
-304,7–572,0 req/s. À C4/B16, le débit atteint 11 310–12 186 instances/s.
-Ce choix privilégie une bonne qualité stable, une faible mémoire et un
-throughput élevé plutôt qu'une complexité prédictive supplémentaire.
+Nous gardons la régression logistique : 57,23 % de balanced accuracy,
+17 Kio d'artefact, au plus 186 MiB de RSS serveur, 0 % d'erreur. Sur cette
+machine sur batterie, elle ne tient ni la cible de p95 (32,6 ms pour
+≤ 20 ms) ni celle de débit en requêtes unitaires (56 req/s pour ≥ 200). Le
+compromis retenu est de privilégier le **débit en instances par le
+batching** (702 à 2 770 matchs/s en C4) plutôt que la latence unitaire. Pour
+un joueur qui compare deux compositions, une latence de 10 à 30 ms reste
+imperceptible.
 
 ### Pourquoi votre architecture est-elle préférable à l'alternative testée ?
 
 La forêt aléatoire est moins précise sur ce split : 56,76 % de balanced
-accuracy contre 57,23 %. Son p50 modèle est environ 6,1 fois plus élevé,
-son pickle est environ 16 300 fois plus volumineux et son pic RSS est plus
-élevé. La régression offre donc une meilleure qualité mesurée, une latence
-plus faible, une empreinte mémoire nettement réduite et un déploiement plus
-simple. L'architecture FastAPI CPU est préférable pour ce prototype, sans
-GPU ni infrastructure cloud payante.
+accuracy contre 57,23 %. Mesurée hors API sur la même machine (Apple M5),
+son p50 d'inférence est environ 6,1 fois plus élevé, son pickle environ
+16 300 fois plus volumineux (212 Mo contre 13 Ko), et son pic RSS passe de
+178 à 606 MiB. Comme le coût fixe par appel domine déjà la latence, la forêt
+alourdirait précisément le goulot identifié. Servir un artefact plutôt que
+réentraîner au démarrage rend aussi le service reproductible (empreinte
+vérifiée), indépendant du CSV, et environ 90 fois plus rapide à démarrer.
 
 ### Quelles métriques faudrait-il monitorer après déploiement ?
 
-Il faut suivre la latence API p50/p95/p99, le throughput requêtes/s et
-instances/s, les erreurs HTTP 422/5xx, le CPU et la RSS du processus, ainsi
-que la concurrence active et la longueur de queue. Pour la qualité, il faut
-monitorer la distribution des entrées, les taux de prédiction par classe,
-la dérive du modèle et, dès que des labels arrivent, l'accuracy et la balanced
-accuracy. `/health/ready` et les compteurs `/metrics` doivent rester associés
-à des alertes sur les seuils de latence, d'erreur et de saturation.
+- **Latence :** latence API p50/p95/p99 et sa décomposition (modèle,
+  framework via `x-server-time-ms`, transport), car c'est l'overhead qui
+  domine.
+- **Charge :** débit en requêtes/s et en instances/s, taille moyenne des
+  batchs, CPU et RSS du processus, concurrence active.
+- **Erreurs :** erreurs HTTP 422 et 5xx.
+- **Modèle :** provenance du modèle servi (`/model/info`), distribution des
+  entrées (part de cartes ou de brawlers inconnus, ignorés en silence par le
+  one-hot), taux de prédiction par classe et, dès que des résultats réels
+  arrivent, la balanced accuracy.
 
 ### Quelle serait votre prochaine amélioration si vous aviez plus de temps ?
 
-La prochaine amélioration serait de tester un batching dynamique avec
-plusieurs workers Uvicorn sur une image Docker, puis de recalibrer les
-seuils de batch et de concurrence sur le matériel de production. Cela permettrait
-de confirmer si la contention CPU peut être répartie sans dégrader le p99.
+1. Relancer la campagne sur secteur pour lever le doute sur la queue
+   bimodale (une commande : `scripts/run_campaign.py`).
+2. Tester plusieurs workers Uvicorn : le serveur sature un seul cœur sur 16,
+   c'est le levier direct pour la cible de 200 req/s.
+3. Réduire le coût fixe par appel en encodant le one-hot directement en
+   indices (8 colonnes actives) avant `LogisticRegression`, et mesurer avec
+   un client à connexions persistantes (keep-alive).
 
-**Décision finale :** conserver la régression logistique, les entrées
-mode/carte/brawlers et l'API FastAPI CPU. C'est le meilleur compromis mesuré
-pour ce prototype et ce jeu de données.
+**Décision finale :** conserver la régression logistique, servie comme
+artefact versionné par une API FastAPI CPU, et exposer le batching aux
+clients. C'est le meilleur compromis mesuré pour ce prototype. Les cibles de
+latence et de débit unitaires ne sont pas atteintes sur le matériel testé :
+l'architecture devra passer à plusieurs workers avant un usage à plus de
+200 req/s.
 
-**Limites :** échantillon de 20 000 éléments obtenu par mélange borné, et non
-tirage global; un seul holdout sur une saison; deux répétitions locales
-seulement; mesures hors conteneur sur Apple M5; dérive du modèle non calculée.
+**Limites :** échantillon de 20 000 éléments obtenu par mélange borné, et
+non tirage global ; un seul holdout sur une saison ; campagne API sur un
+portable sur batterie, avec une variabilité bimodale non expliquée ;
+qualité et campagne API mesurées sur deux machines différentes ; mesures
+hors conteneur ; dérive du modèle non calculée.
